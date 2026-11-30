@@ -27,8 +27,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "lucide-react": "^1.74.0",
-    "tailwind-merge": "^3.7.0",
+    "lucide-react": "^1.82.0",
+    "tailwind-merge": "^3.7.1",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
