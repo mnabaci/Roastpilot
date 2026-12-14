@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { LineSwatch } from './LineSwatch';
 import { StatCard } from './StatCard';
 
 const meta = {
@@ -34,6 +35,24 @@ export const Development: Story = {
 /** On a roaster with an ET probe: ET beside the temperature's label. */
 export const TemperatureWithEt: Story = {
   args: { secondary: { label: 'ET', value: '212.4', unit: '°C', tone: 'env' } },
+};
+/** Mid-roast with a plan and a ghost: each comparison marked like its line on the chart. */
+export const TemperatureComparisons: Story = {
+  args: {
+    secondary: { label: 'ET', value: '212.4', tone: 'env' },
+    context: (
+      <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
+        <li className="flex items-center gap-1.5 whitespace-nowrap">
+          <LineSwatch tone="target" dashed />
+          Plan <span className="font-semibold text-ink tabular-nums">+1 °C</span>
+        </li>
+        <li className="flex items-center gap-1.5 whitespace-nowrap">
+          <LineSwatch tone="ghost" />
+          Ghost <span className="font-semibold text-ink tabular-nums">+3 °C · +0:41</span>
+        </li>
+      </ul>
+    ),
+  },
 };
 export const EtNotYetRead: Story = {
   args: { secondary: { label: 'ET', value: undefined, unit: '°C', tone: 'env' } },

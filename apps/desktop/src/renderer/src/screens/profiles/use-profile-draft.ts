@@ -27,9 +27,13 @@ export interface ProfileDraftState {
   discard: () => void;
 }
 
-/** Two drafts that say the same; which exact °C values each can read back doesn't count. */
+/**
+ * Two drafts that say the same; which exact °C values each can read back, and the rise Drop keeps
+ * while Development is typed, don't count.
+ */
 const sameDraft = (a: ProfileDraft, b: ProfileDraft) =>
-  JSON.stringify({ ...a, exact: null }) === JSON.stringify({ ...b, exact: null });
+  JSON.stringify({ ...a, exact: null, keptRise: null }) ===
+  JSON.stringify({ ...b, exact: null, keptRise: null });
 
 /** A profile's draft, kept in the store so it survives moving between screens and profiles. */
 export function useProfileDraft({ profile }: ProfileEntry): ProfileDraftState {

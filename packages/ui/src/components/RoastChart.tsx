@@ -7,6 +7,7 @@ import { readChartColors } from './roast-chart/chart-colors';
 import type { ChartLayer, ChartMarker, LineLayer } from './roast-chart/chart-layer';
 import { describeLayers, Legend } from './roast-chart/chart-legend';
 import { dragInUnit, floorInUnit, layersInUnit } from './roast-chart/display-units';
+import { describeTicks, tickNear } from './roast-chart/marker-ticks';
 import type { ChartDrag, TimeRange } from './roast-chart/drag-handles';
 import { usePlotEngine } from './roast-chart/plot-engine';
 import { buildChartOptions, buildStripOptions } from './roast-chart/uplot-options';
@@ -81,7 +82,11 @@ export function RoastChart({
   const stripRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   // The time under the pointer: the legends show the values there (docs/spec/ui.md, Hover).
-  const [hoverT, setHoverT] = useState<number>();
+  const [hover, setHover] = useState<{ t: number; slackS: number }>();
+  const hoverT = hover?.t;
+  const onHover = (t: number | undefined, slackS: number) => {
+    setHover(t === undefined ? undefined : { t, slackS });
+  };
   const dragRef = useRef(drag);
   const windowRef = useRef(timeWindow);
   const floorRef = useRef(floor);
@@ -110,6 +115,15 @@ export function RoastChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dragsEnded only asks for fresh arrays
     [layers, markers, unit, dragsEnded],
   );
+  // The strip's legend names heater and fan first, however its lines are layered: a grey line
+  // (the drum) is drawn behind them but listed after them.
+  const stripLegend = useMemo(
+    () => [
+      ...strip.filter((l) => l.tone !== 'neutral'),
+      ...strip.filter((l) => l.tone === 'neutral'),
+    ],
+    [strip],
+  );
   const latestDotLayer = main.findIndex((l) => l.tone === 'heat' && l.axis === 'temperature');
   // Now: the live temperature's last reading, so every value shown is from the same moment.
   const nowT = showLatest ? main[latestDotLayer]?.points.at(-1)?.t : undefined;
@@ -118,6 +132,11 @@ export function RoastChart({
     if (nowT !== undefined) return (layer: LineLayer) => valueNow(layer, nowT);
     return undefined;
   }, [hoverT, nowT]);
+  // A tick (the ghost's first crack) under the pointer: the readout names it.
+  const tick = tickNear(markers, hoverT, hover?.slackS ?? 0);
+  // The ticks have no labels on the plot: screen readers hear them here.
+  const ticks = describeTicks(markers);
+  const description = [describeLayers(main, unit), ticks].filter((part) => part !== '').join('. ');
   const scaleKey = `${String(timeWindow?.fromS)}:${String(timeWindow?.toS)}:${String(floor)}`;
   const rightAxis = main.some((l) => l.axis === 'ror');
   // Colours are read when a plot is built: a new theme rebuilds both.
@@ -156,7 +175,7 @@ export function RoastChart({
         // Element is mounted whenever a build runs.
         colors: readChartColors(plotRef.current ?? document.documentElement),
         rightAxis,
-        onHover: setHoverT,
+        onHover,
         adjustTimeRange,
         dragging: {
           drag: () => dragRef.current,
@@ -188,7 +207,7 @@ export function RoastChart({
         colors: readChartColors(stripRef.current ?? document.documentElement),
         rightAxis,
         stepped: engine.stepped(),
-        onHover: setHoverT,
+        onHover,
         adjustTimeRange,
       }),
   });
@@ -209,15 +228,20 @@ export function RoastChart({
               {formatClock(hoverT)}
             </span>
           )}
+          {tick ? (
+            <span className="text-label text-ink-muted tabular-nums">
+              {tick.label} · {formatClock(tick.t)}
+            </span>
+          ) : null}
           <Legend label="Legend" layers={main} valueOf={legendValue} unit={unit} />
         </div>
       </div>
-      <div ref={plotRef} role="img" aria-label={describeLayers(main, unit)} className="w-full" />
+      <div ref={plotRef} role="img" aria-label={description} className="w-full" />
       {strip.length > 0 ? (
         <>
           <Legend
             label="Outputs legend"
-            layers={strip}
+            layers={stripLegend}
             valueOf={legendValue}
             unit={unit}
             className="mt-1 self-end"

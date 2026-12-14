@@ -20,6 +20,11 @@ import { readSheetPdf, type SheetFiles } from './sheet-pdf';
 export interface AiServiceDeps {
   /** The AI helpers' settings as they are now. */
   settings: () => Promise<AiSettings>;
+  /**
+   * Whether a roast runs: no read then, so no key is opened and the keychain, which can hold
+   * main up asking for your password, never asks mid-roast (docs/spec/ai-helpers.md).
+   */
+  roasting: () => boolean;
   keys: Pick<AiKeyStore, 'read' | 'status'>;
   /** The registered providers, in the order Settings lists them. */
   providers: readonly AiProvider[];
@@ -91,6 +96,7 @@ export class AiService {
     let answer: Result<T, AiReadError> = err({ kind: 'no-key' });
     for (const { id, reader } of able) {
       if (!(await this.#deps.settings()).enabled) return err({ kind: 'off' });
+      if (this.#deps.roasting()) return err({ kind: 'roasting' });
       if (signal.aborted) return err({ kind: 'offline', provider: id });
       const key = await this.#deps.keys.read(id);
       if (key === undefined) continue;
@@ -121,6 +127,7 @@ export class AiService {
   ): Promise<Result<ReadSpecSheetResult, AiReadError>> {
     return this.#once('spec-sheet', async (): Promise<Result<ReadSpecSheetResult, AiReadError>> => {
       if (!(await this.#deps.settings()).enabled) return err({ kind: 'off' });
+      if (this.#deps.roasting()) return err({ kind: 'roasting' });
       const first = await this.#firstReady('specSheet');
       if (first === undefined) return err({ kind: 'no-key' });
       let sheet: SpecSheetSource;
@@ -176,11 +183,12 @@ export class AiService {
     return result;
   }
 
-  /** One read of each kind at a time: a second while one runs is refused as busy. */
+  /** One read of each kind at a time, none while a roast runs: a second is refused as busy. */
   async #once<T>(
     helper: 'taste' | 'spec-sheet',
     run: () => Promise<Result<T, AiReadError>>,
   ): Promise<Result<T, AiReadError>> {
+    if (this.#deps.roasting()) return err({ kind: 'roasting' });
     if (this.#busy.has(helper)) return err({ kind: 'busy' });
     this.#busy.add(helper);
     try {

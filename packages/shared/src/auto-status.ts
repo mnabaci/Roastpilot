@@ -42,6 +42,8 @@ export const AutoStatusSchema = z.object({
   /** The temperature that starts the next phase; null when it isn't a temperature. */
   nextPhaseAtC: z.number().nullable(),
   stallTripped: z.boolean(),
+  /** The running step's heater is above its estimate: Auto is adding heat of its own. */
+  addingHeat: z.boolean().default(false),
   /**
    * The hold this preheat runs, from Preheat until the beans go in: its length (your choice for
    * this roast, when you made one) and which batch it was picked for; null outside a preheat.
@@ -64,6 +66,7 @@ export const AUTO_OFF: z.infer<typeof AutoStatusSchema> = {
   phaseName: null,
   nextPhaseAtC: null,
   stallTripped: false,
+  addingHeat: false,
   preheatHold: null,
 };
 

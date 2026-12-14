@@ -23,8 +23,8 @@ type EndWithOutputs = 'cooled' | 'gave-up' | 'stopped';
 type EndWithout = 'preheat' | 'roast-started' | 'heater-on' | 'safety-stop' | 'disconnected';
 
 /**
- * Drum cooling (docs/spec/manual-mode.md): fan and drum run until the empty drum is below its
- * target, from Drop or from Cool the drum. Its state lives in the roast's `roasterCoolingSinceMs`.
+ * Drum cooling (docs/spec/manual-mode.md): fan, drum and filter fan run until the empty drum is
+ * below its target, from Drop or from Cool the drum. Its state lives in the roast's `roasterCoolingSinceMs`.
  */
 export class RoasterCooling {
   readonly #host: CoolingHost;

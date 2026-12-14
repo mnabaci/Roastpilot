@@ -115,10 +115,11 @@ function outputLayers(
   });
   const drum = output('drum', 'Drum', 'neutral');
   return [
-    output('heater', 'Heater', 'heat'),
-    output('fan', 'Fan', 'air'),
+    // Back to front: the drum first, so its line (often a steady 100%) never hides the heater's.
     // A drum that only goes on and off reads 1 for on: drawn at 100%, like a full-speed drum.
     ...(drum.points.some((p) => p.v !== null) ? [onOffAsPercent(drum)] : []),
+    output('heater', 'Heater', 'heat'),
+    output('fan', 'Fan', 'air'),
   ];
 }
 

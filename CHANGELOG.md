@@ -7,6 +7,37 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-14
+
+### Changed
+
+- **A clearer profile suggestion on the Roast screen:** it no longer offers the default profile as
+  a suggestion; a bean with no starred roast says how to get one, and the bean's hints are a short
+  list as on the bean page.
+- **Plan and ghost side by side:** the temperature card compares with both the plan and a ghost you
+  picked, each marked like its line on the chart, instead of switching from one to the other.
+- **A calmer chart with a ghost:** the ghost's temperature and RoR follow today's in the legend
+  ("Temperature 172.2 °C · ghost 172.0 °C") instead of entries of their own, and its dry end, first
+  crack and drop are small ticks at the top of the chart, named when you point at them, so they no
+  longer crowd the roast's own labels.
+
+### Fixed
+
+- **A clearer Auto line when RoR runs low:** it says 'adding heat' only while Auto is adding it, and
+  'watching it' while RoR is still at or above its aim.
+- **Auto keeps the pace into first crack:** on a curve profile Auto aimed for the slower development
+  pace up to 45 s before first crack; it now keeps the pre-crack pace until you tap First crack.
+- **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in
+  the middle of a roast, which paused the app long enough to trip the lost-connection safety stop.
+  Roastpilot now asks when it opens, and AI helpers wait until the roast ends.
+- **Shorter development no longer steepens the end:** changing Development now moves Drop with it
+  so the roast's rise after first crack stays the same, and the Targets card warns when a plan would
+  raise RoR after first crack.
+- **The heater shows at 100 % again:** under the roast curve, the drum's grey line at 100 % hid the
+  heater's when both were full; the drum is now drawn behind.
+- **The filter fan keeps running while the drum cools:** it used to stop when bean cooling ended,
+  though the hot drum still smokes; it now stops when drum cooling does.
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed

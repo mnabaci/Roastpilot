@@ -45,6 +45,7 @@ export function RoastScreen({ onConnect }: { onConnect: () => void }) {
           tempName={data.tempName}
           etShort={data.etShort}
           tempLine={data.tempLine}
+          comparisons={data.comparisons}
           rorLine={data.rorLine}
         />
         <FinishedRoastCard />

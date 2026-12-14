@@ -1,6 +1,9 @@
-import type { CurveFollow } from '@roastpilot/shared';
+import { CURVE_FOLLOW_DEFAULTS, type CurveFollow } from '@roastpilot/shared';
 import { describe, expect, it } from 'vitest';
-import { followAimRor, followControl } from './follow-control';
+import { curveTargetC } from './curve';
+import { LIGHT_CURVE } from '../profiles/light-profiles.harness';
+import { profileTargets } from '../profiles/profile-targets';
+import { followAimRor, followControl, plannedFirstCrackS } from './follow-control';
 import type { HeatInput } from './output-controller';
 
 /**
@@ -68,6 +71,70 @@ describe('followAimRor', () => {
     expect(followAimRor(CURVE, TUNING, farAhead)).toBe(5);
     expect(followAimRor(CURVE, TUNING, { ...farAhead, firstCracked: true })).toBe(0);
     expect(followAimRor(CURVE, TUNING, { ...AT, btC: 50 })).toBe(30);
+  });
+
+  describe('into first crack (roast 19, 2026-12-14)', () => {
+    /** The Light · Curve roasted that day: drop 193 °C at 9:58, 40 s of development. */
+    const LIGHT = [
+      { tS: 0, c: 180 },
+      { tS: 75, c: 87 },
+      { tS: 185, c: 110 },
+      { tS: 305, c: 150 },
+      { tS: 379, c: 165 },
+      { tS: 477, c: 180 },
+      { tS: 558, c: 190 },
+      { tS: 598, c: 193 },
+    ];
+    /** Planned first crack: the curve at drop − development, 9:18. */
+    const PLANNED_FC_S = 558;
+    const onCurve = (elapsedS: number, firstCracked = false) => ({
+      elapsedS,
+      btC: curveTargetC(LIGHT, elapsedS) ?? Number.NaN,
+      firstCracked,
+      plannedFirstCrackS: PLANNED_FC_S,
+    });
+
+    it('is planned where the profile targets put it: drop − development', () => {
+      expect(plannedFirstCrackS({ curve: LIGHT, devTimeS: 40 })).toBe(PLANNED_FC_S);
+      expect(plannedFirstCrackS(LIGHT_CURVE)).toBe(profileTargets(LIGHT_CURVE).firstCrack.tS);
+      expect(plannedFirstCrackS({ curve: [], devTimeS: 40 })).toBeUndefined();
+    });
+
+    it('45 s before it, aims for the pre-crack slope, not the development stretch', () => {
+      // 180 → 190 from 7:57 to 9:18: 7.4 °C/min. The whole curve 45 s ahead read 5.4, under 5 later.
+      const aim = followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, onCurve(PLANNED_FC_S - 45));
+      expect(aim).toBeCloseTo(7.407, 2);
+    });
+
+    it('keeps the pre-crack slope past the planned time until your tap', () => {
+      const aim = followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, onCurve(PLANNED_FC_S + 6));
+      expect(aim).toBeCloseTo(7.407, 2);
+    });
+
+    it('after your tap, reads the development stretch as before', () => {
+      const at = onCurve(PLANNED_FC_S - 45, true);
+      const aim = followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, at);
+      expect(aim).toBeCloseTo(5.448, 2);
+      const noPlan = { ...at, plannedFirstCrackS: undefined };
+      expect(aim).toBe(followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, noPlan));
+    });
+
+    it('far from first crack, is unchanged', () => {
+      const at = onCurve(300);
+      const noPlan = { ...at, plannedFirstCrackS: undefined };
+      expect(followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, at)).toBe(
+        followAimRor(LIGHT, CURVE_FOLLOW_DEFAULTS, noPlan),
+      );
+    });
+
+    it('the controller aims there too', () => {
+      // On the curve at RoR 7.4 the heater holds its estimate; aiming for 5.4 would take heat away.
+      const input = { ...onCurve(PLANNED_FC_S - 45), phaseElapsedS: 60, dtS: 1, ror: 7.407 };
+      const tuning = { ...TUNING, lookAheadS: CURVE_FOLLOW_DEFAULTS.lookAheadS };
+      const control = followControl(FOLLOW, tuning, LIGHT, undefined, PLANNED_FC_S);
+      const heater = run(control, { ...input, stallTripped: false }, 5);
+      expect(heater.at(-1)).toBeCloseTo(50, 1);
+    });
   });
 
   it('has no aim with no curve or a bad temperature', () => {

@@ -2,6 +2,7 @@ import type uPlot from 'uplot';
 import type { ChartColors } from './chart-colors';
 import { overlaps, type Box } from './band-labels';
 import type { ChartMarker } from './chart-layer';
+import { isTick } from './marker-ticks';
 import { plotPixelRatio } from './pixel-ratio';
 
 const LABEL_GAP = 8;
@@ -73,6 +74,7 @@ function placeMarkers(
   const ratio = plotPixelRatio(u);
   const right = bbox.left + bbox.width;
   const shown = markers
+    .filter((marker) => !isTick(marker))
     .map((marker) => ({ marker, x: u.valToPos(marker.t, 'x', true) }))
     .filter(({ x }) => x >= bbox.left && x <= right)
     .map(({ marker, x }) => {
@@ -115,6 +117,7 @@ export function markerLineBoxes(u: uPlot, markers: readonly ChartMarker[]): Box[
   const { bbox } = u;
   const half = plotPixelRatio(u);
   return markers.flatMap((marker) => {
+    if (isTick(marker)) return [];
     const x = u.valToPos(marker.t, 'x', true);
     return x >= bbox.left && x <= bbox.left + bbox.width
       ? [{ left: x - half, right: x + half, top: bbox.top, bottom: bbox.top + bbox.height }]
@@ -124,7 +127,8 @@ export function markerLineBoxes(u: uPlot, markers: readonly ChartMarker[]): Box[
 
 /**
  * Event markers: 1.5px dashed vertical lines, labelled at the top unless `labels` is off (the
- * strip). Labels keep off the `keepClear` boxes (the current-point dot).
+ * strip). Labels keep off the `keepClear` boxes (the current-point dot). Ticks (another roast's
+ * moments) are not lines: `drawTicks` draws them.
  */
 export function drawMarkers(
   u: uPlot,

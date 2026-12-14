@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/utils';
 
@@ -32,8 +32,11 @@ export interface StatCardProps
   /** The live value. `null`, `undefined` or a non-finite number shows an em dash, never 0. */
   value: string | number | null | undefined;
   unit?: string;
-  /** One line of context under the value, e.g. "Target 196 °C". */
-  context?: string;
+  /**
+   * One line of context under the value, e.g. "Target 196 °C", or a small row of items, e.g. the
+   * temperature card's plan and ghost comparisons, which may wrap to a second line.
+   */
+  context?: ReactNode;
   /**
    * A second, smaller reading on the label's row, e.g. ET beside the temperature ("ET 212.4 °C").
    * Its value shows a dash when unknown, like the main one.
@@ -101,7 +104,7 @@ export function StatCard({
         <span className={valueVariants({ tone, size })}>{hasValue ? withMinus(value) : '—'}</span>
         {unit && hasValue ? <span className={unitVariants({ size })}>{unit}</span> : null}
       </p>
-      {context ? <p className="text-label text-ink-muted">{context}</p> : null}
+      {context ? <div className="text-label text-ink-muted">{context}</div> : null}
     </section>
   );
 }

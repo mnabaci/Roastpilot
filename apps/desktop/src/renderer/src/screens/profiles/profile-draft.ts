@@ -65,6 +65,8 @@ export interface ProfileDraft {
   dropC: string;
   /** The targets the curve points were last shaped to (target-draft.ts). */
   applied: ProfileTargets;
+  /** While Development is typed: the development and rise after first crack Drop keeps (development-draft.ts). */
+  keptRise?: { devS: number; riseC: number } | undefined;
   /** The soak's length in seconds; null for none, the first step starting at charge. */
   soakS: number | null;
   /** Kept while the soak is off, so it comes back with the same fan. */

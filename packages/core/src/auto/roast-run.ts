@@ -1,6 +1,7 @@
 import type { AutoProfile, AutoTuning, Reading } from '@roastpilot/shared';
 import { BEAN_TEMP } from '../safety/safety-rule';
 import { dueEndRule, type EndRule } from './end-rules';
+import { plannedFirstCrackS } from './follow-control';
 import { heatControlFor } from './heat-control';
 import type { OutputController } from './output-controller';
 import { advancePhase, dryEndReached, isSoak, type PhaseClock } from './phase-plan';
@@ -41,6 +42,8 @@ export class RoastRun {
   readonly #profile: AutoProfile;
   readonly #tuning: AutoTuning;
   readonly #chargedAtMs: number;
+  /** Seconds after charge the profile plans first crack: drop − development. */
+  readonly #plannedFirstCrackS: number | undefined;
   readonly #guard = new StallGuard();
   readonly #bt = new SettledBt();
   #index = 0;
@@ -59,6 +62,7 @@ export class RoastRun {
     this.#tuning = tuning;
     this.#chargedAtMs = chargedAtMs;
     this.#lastMs = chargedAtMs;
+    this.#plannedFirstCrackS = plannedFirstCrackS(profile);
   }
 
   get chargedAtMs(): number {
@@ -86,6 +90,16 @@ export class RoastRun {
 
   get stallTripped(): boolean {
     return this.#stallTripped;
+  }
+
+  /** The heater sent last is above the running phase's estimate: Auto is adding heat of its own. */
+  get addingHeat(): boolean {
+    const estimatePct = this.#profile.phases[this.#index]?.heat.pct;
+    return (
+      estimatePct !== undefined &&
+      this.#lastHeaterPct !== undefined &&
+      this.#lastHeaterPct > estimatePct
+    );
   }
 
   /**
@@ -172,7 +186,13 @@ export class RoastRun {
     }
 
     if (phase && !this.#control) {
-      this.#control = heatControlFor(phase.heat, this.#tuning, this.#profile.curve, this.#carryPct);
+      this.#control = heatControlFor(
+        phase.heat,
+        this.#tuning,
+        this.#profile.curve,
+        this.#carryPct,
+        this.#plannedFirstCrackS,
+      );
       this.#carryPct = undefined;
     }
     const heaterPct =

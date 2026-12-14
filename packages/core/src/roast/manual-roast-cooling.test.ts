@@ -6,8 +6,9 @@ import { ROASTER_COOL_AFTER_DROP_MAX_MS, ROASTER_COOL_MAX_MS } from './roaster-c
 
 const ALL_OFF = ['heater=0', 'fan=0', 'cooling=0', 'drum=0', 'filter=0'];
 const BEANS = ['heater=0', 'fan=100', 'cooling=100', 'drum=1', 'filter=1'];
-const DRUM = ['heater=0', 'fan=100', 'cooling=0', 'drum=1', 'filter=0'];
-const DRUM_WITH_COOLER = ['heater=0', 'fan=100', 'cooling=100', 'drum=1', 'filter=0'];
+// The filter fan stays on while the drum cools: the hot empty drum still smokes.
+const DRUM = ['heater=0', 'fan=100', 'cooling=0', 'drum=1', 'filter=1'];
+const DRUM_WITH_COOLER = ['heater=0', 'fan=100', 'cooling=100', 'drum=1', 'filter=1'];
 
 describe('ManualRoast bean cooling time', () => {
   it('counts down the Cooling time setting', async () => {
@@ -239,6 +240,20 @@ describe('ManualRoast bean and drum cooling from Drop', () => {
     expect(roast.state.phase).toBe('done');
     expect(roast.state.roasterCoolingSinceMs).not.toBeNull();
     expect(sent).toEqual(DRUM);
+  });
+
+  it('the filter fan stays on after the beans while the drum cools, and stops with it', async () => {
+    const { clock, roast, sent, act } = await dropped();
+    await clock.runFor(DEFAULT_COOLING_MS);
+    expect(roast.state.phase).toBe('done');
+    expect(sent).toContain('filter=1');
+    expect(sent).not.toContain('filter=0');
+    sent.length = 0;
+    await roast.restoreOutputs();
+    expect(sent).toContain('filter=1');
+    sent.length = 0;
+    await act('stop-cooling-roaster');
+    expect(sent).toEqual(ALL_OFF);
   });
 
   it('no drum cooling with the setting off: bean cooling ends with everything off', async () => {

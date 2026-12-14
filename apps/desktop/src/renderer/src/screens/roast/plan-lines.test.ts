@@ -1,6 +1,6 @@
 import { CURVE_FOLLOW_DEFAULTS, type AutoProfile } from '@roastpilot/shared';
 import { describe, expect, it } from 'vitest';
-import { planLine, rorAimLine } from './plan-lines';
+import { planDeltaC, rorAimLine } from './plan-lines';
 
 const PLAN = [
   { tS: 0, c: 180 },
@@ -9,20 +9,14 @@ const PLAN = [
   { tS: 600, c: 190 },
 ];
 
-describe('planLine', () => {
-  it('says how far BT is from the plan, rounded', () => {
-    expect(planLine(PLAN, 300, 146.4, 'c')).toBe('−4 °C vs plan');
-    expect(planLine(PLAN, 300, 153.2, 'c')).toBe('+3 °C vs plan');
-    expect(planLine(PLAN, 300, 150.3, 'c')).toBe('On plan');
-  });
-
-  it('says it in °F as a difference, never + 32', () => {
-    expect(planLine(PLAN, 300, 146, 'f')).toBe('−7 °F vs plan');
-    expect(planLine(PLAN, 300, 150.2, 'f')).toBe('On plan');
+describe('planDeltaC', () => {
+  it('says how far BT is from the plan, °C', () => {
+    expect(planDeltaC(PLAN, 300, 146.4)).toBeCloseTo(-3.6);
+    expect(planDeltaC(PLAN, 300, 153.2)).toBeCloseTo(3.2);
   });
 
   it('says nothing before the turning point', () => {
-    expect(planLine(PLAN, 30, 120, 'c')).toBeUndefined();
+    expect(planDeltaC(PLAN, 30, 120)).toBeUndefined();
   });
 });
 
@@ -82,6 +76,20 @@ describe('rorAimLine', () => {
     expect(rorAimLine(PROFILE, onPlan)).toBe('Aim 9');
     // 10 °C behind: 3 °C/min more.
     expect(rorAimLine(PROFILE, { ...onPlan, btC: 140 })).toBe('Aim 12');
+  });
+
+  it('into first crack, keeps the pre-crack pace until your tap, as Auto does', () => {
+    // Planned first crack at 8:00 (drop 10:00 less 120 s); 7:15 on the plan, 45 s before it: the
+    // pre-crack slope 8.4, the whole plan 7.2.
+    const curveProfile = { ...PROFILE, devTimeS: 120 } as AutoProfile;
+    const near = {
+      ...aim('Follow'),
+      elapsedS: 435,
+      btC: 169.6,
+      curveFollow: CURVE_FOLLOW_DEFAULTS,
+    };
+    expect(rorAimLine(curveProfile, near)).toBe('Aim 8');
+    expect(rorAimLine(curveProfile, { ...near, firstCracked: true })).toBe('Aim 7');
   });
 
   it('has no curve aim without the temperature or the tuning', () => {

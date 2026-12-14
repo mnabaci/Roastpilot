@@ -10,7 +10,7 @@ import {
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILT_INS, CURVE, STEPS } from '../../test/profiles';
+import { BUILT_INS, CURVE, LIGHT_CURVE, STEPS } from '../../test/profiles';
 import { fakeApi, renderApp } from '../../test/render-app';
 import { roastersWith, SIMULATOR, SKYWALKER } from '../../test/roasters';
 import { ProfilesScreen } from './ProfilesScreen';
@@ -336,18 +336,44 @@ describe('ProfilesScreen', () => {
       expect(screen.getByLabelText('Total')).toHaveTextContent('10:00');
       await edit('Development', '1:00');
       expect(screen.getByLabelText('Total')).toHaveTextContent('9:30');
+      // 13.7 °C over 1:30 after first crack, kept over 1:00.
+      expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('192.4');
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(api.saveProfile).toHaveBeenCalledWith({
         ...MY_CURVE,
         devTimeS: 60,
+        capC: 195.4,
         curve: [
           { tS: 0, c: 180 },
           { tS: 64, c: 92 },
           { tS: 305, c: 150 },
           { tS: 510, c: 183.3 },
-          { tS: 570, c: 197 },
+          { tS: 570, c: 192.4 },
         ],
       });
+    });
+
+    it('a shorter development keeps its RoR; a plan that raises RoR after first crack says so, and still saves', async () => {
+      const mine: AutoProfile = { ...LIGHT_CURVE, id: 'custom-l', name: 'My light' };
+      const { api } = open(
+        fakeApi(),
+        [...BUILT_INS, { profile: mine, builtIn: false }],
+        'custom-l',
+      );
+      const warning = /RoR rises after first crack/;
+      await edit('Development', '0:35');
+      expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('192.3');
+      expect(screen.queryByText(warning)).toBeNull();
+      await edit('Drop', '197');
+      expect(
+        screen.getByText(
+          'RoR rises after first crack (12 °C/min, up from 7) · lower Drop or lengthen Development',
+        ),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(api.saveProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ devTimeS: 35, capC: 200 }),
+      );
     });
 
     it('a target out of order says so on its cell, and Save waits', async () => {

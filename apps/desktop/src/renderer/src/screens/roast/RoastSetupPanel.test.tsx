@@ -95,8 +95,28 @@ describe('RoastSetupPanel in Auto', () => {
     expect(stores.beans.getState().setup.batchG).toBe(300);
   });
 
-  it('labels the suggested profile, says why, and Use this profile picks it', async () => {
+  it('suggests a real profile in a card, says why, and Use picks it', async () => {
+    const own = { ...BEAN, profileId: 'light-steps' };
     const { api } = renderApp(<RoastScreen onConnect={onConnect} />, {
+      ...auto('ready'),
+      settings: { ...settings, autoProfile: 'light-curve' },
+      beans: [own],
+      setup: { beanId: own.id, batchG: 375, ghostRoastId: null },
+      roasters: [SKYWALKER],
+    });
+    await openSetup();
+    const card = screen.getByRole('region', { name: 'Suggested profile' });
+    expect(card).toHaveTextContent('SuggestedLight · StepsUseThis bean' + "'s own profile");
+    // A real suggestion: no line on how to get one.
+    expect(screen.queryByText(/^Star a roast of/)).toBeNull();
+    await userEvent.click(within(card).getByRole('button', { name: 'Use Light · Steps' }));
+    expect(api.setSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ autoProfile: 'light-steps' }),
+    );
+  });
+
+  it('offers no default as advice: says how to get a suggestion, then the bean hints, as a list', async () => {
+    renderApp(<RoastScreen onConnect={onConnect} />, {
       ...auto('ready'),
       settings: { ...settings, autoProfile: 'light-curve' },
       beans: [BEAN],
@@ -104,29 +124,25 @@ describe('RoastSetupPanel in Auto', () => {
       roasters: [SKYWALKER],
     });
     await openSetup();
-    const row = screen.getByRole('region', { name: 'Suggested profile' });
-    expect(row).toHaveTextContent(
-      'Suggested profileLight · Steps' +
-        'Use this profile' +
-        'The default · star a roast of this bean to improve it',
-    );
-    // The bean hint says why it speaks.
-    expect(
-      screen.getByText(
-        'Dense beans (830 g/L): these often take heat slowly · consider more heat early',
-      ),
-    ).toBeInTheDocument();
-    await userEvent.click(within(row).getByRole('button', { name: 'Use this profile' }));
-    expect(api.setSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ autoProfile: 'light-steps' }),
-    );
+    expect(screen.queryByRole('region', { name: 'Suggested profile' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Use / })).toBeNull();
+    const lines = screen
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+      .filter((text) => text.startsWith('Star a roast') || text.startsWith('Dense beans'));
+    expect(lines).toEqual([
+      'Star a roast of Yirgacheffe you liked, and its profile is suggested here',
+      // The bean hint says why it speaks.
+      'Dense beans (830 g/L): these often take heat slowly · consider more heat early',
+    ]);
   });
 
   it('hides the suggestion when it is already the profile picked', async () => {
+    const own = { ...BEAN, profileId: 'light-steps' };
     renderApp(<RoastScreen onConnect={onConnect} />, {
       ...auto('ready'),
-      beans: [BEAN],
-      setup: { beanId: BEAN.id, batchG: 375, ghostRoastId: null },
+      beans: [own],
+      setup: { beanId: own.id, batchG: 375, ghostRoastId: null },
       roasters: [SKYWALKER],
     });
     await openSetup();

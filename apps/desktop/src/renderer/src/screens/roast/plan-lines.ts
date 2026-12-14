@@ -1,8 +1,7 @@
-import { curveTargetC, followAimRor, STALL } from '@roastpilot/core';
+import { curveTargetC, followAimRor, plannedFirstCrackS, STALL } from '@roastpilot/core';
 import {
   diffPlain,
   diffToUnit,
-  tempSymbol,
   type AutoProfile,
   type CurveFollow,
   type CurvePoint,
@@ -10,26 +9,21 @@ import {
 } from '@roastpilot/shared';
 
 /**
- * How far BT is from the dashed plan now: "−4 °C vs plan", or "On plan". Only from the plan's
- * turning point on: before it the drop after charge differs from roast to roast and means nothing.
+ * How far BT is from the dashed plan now, °C (today minus the plan). Only from the plan's turning
+ * point on: before it the drop after charge differs from roast to roast and means nothing.
  */
-export function planLine(
+export function planDeltaC(
   plan: readonly CurvePoint[],
   elapsedS: number,
   btC: number,
-  unit: TemperatureUnit,
-): string | undefined {
+): number | undefined {
   const turningPoint = plan.reduce<CurvePoint | undefined>(
     (low, p) => (low === undefined || p.c < low.c ? p : low),
     undefined,
   );
   if (!turningPoint || elapsedS < turningPoint.tS) return undefined;
   const planC = curveTargetC(plan, elapsedS);
-  if (planC === undefined) return undefined;
-  // A difference: −4 °C is −7 °F, never +25.
-  const delta = Math.round(diffToUnit(btC - planC, unit));
-  if (delta === 0) return 'On plan';
-  return `${delta > 0 ? '+' : '−'}${String(Math.abs(delta))} ${tempSymbol(unit)} vs plan`;
+  return planC === undefined ? undefined : btC - planC;
 }
 
 export interface AimInput {
@@ -53,7 +47,12 @@ export function rorAimLine(profile: AutoProfile, input: AimInput): string | unde
   const heat = profile.phases.find((p) => p.name === phaseName)?.heat;
   if (heat?.mode === 'follow') {
     if (elapsedS === undefined || btC === undefined || !curveFollow) return undefined;
-    const aim = followAimRor(profile.curve, curveFollow, { elapsedS, btC, firstCracked });
+    const aim = followAimRor(profile.curve, curveFollow, {
+      elapsedS,
+      btC,
+      firstCracked,
+      plannedFirstCrackS: plannedFirstCrackS(profile),
+    });
     return aim === undefined ? undefined : `Aim ${String(Math.round(diffToUnit(aim, unit)))}`;
   }
   if (heat?.mode !== 'target') return undefined;

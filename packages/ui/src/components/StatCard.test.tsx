@@ -11,6 +11,24 @@ describe('StatCard', () => {
     expect(card).toHaveTextContent('Target 196 °C');
   });
 
+  it('takes a row of items as its context', () => {
+    render(
+      <StatCard
+        label="Temperature"
+        value={198}
+        context={
+          <ul>
+            <li>Plan +1 °C</li>
+            <li>Ghost +3 °C</li>
+          </ul>
+        }
+      />,
+    );
+    const card = screen.getByRole('region', { name: 'Temperature' });
+    expect(card).toContainElement(screen.getByRole('list'));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
   it('shows an em dash and no unit when there is no value', () => {
     render(<StatCard label="Rate of rise" value={null} unit="°C/min" />);
     const card = screen.getByRole('region', { name: 'Rate of rise' });

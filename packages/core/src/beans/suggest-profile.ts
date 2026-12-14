@@ -6,6 +6,8 @@ export interface ProfileSuggestion {
   reason: string;
   /** The favourite it came from; undefined for a bean's own profile or the fallback. */
   roastId?: number;
+  /** Only the roaster's default: nothing learned yet, so not worth offering as advice. */
+  fallback?: true;
 }
 
 type Favourite = Pick<RoastSummary, 'id' | 'isFavourite' | 'rating' | 'startedAt' | 'beanId'>;
@@ -69,7 +71,7 @@ export function suggestProfile(input: {
     const broad = bestFavourite(usable.filter((r) => r.beanId !== null && ids.has(r.beanId)));
     if (broad) return from(broad, 'Your best starred roast of another bean');
   }
-  return { profileId: fallback, reason: 'The default · star a roast of this bean to improve it' };
+  return { profileId: fallback, reason: "The roaster's default", fallback: true };
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { TemperatureUnit } from '@roastpilot/shared';
 import { cn } from '../../lib/utils';
+import { LineSwatch } from '../LineSwatch';
 import type { LineLayer } from './chart-layer';
 import { formatLayerValue } from './value-at';
 
@@ -34,20 +35,10 @@ export function Legend({
         .filter((layer) => !merged(layer))
         .map((layer) => (
           <li key={layer.id} className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'w-4.5',
-                layer.dash ? 'border-t-2 border-dashed' : layer.width > 3 ? 'h-0.75' : 'h-0.5',
-                {
-                  heat: layer.dash ? 'border-heat' : 'bg-heat',
-                  air: layer.dash ? 'border-air' : 'bg-air',
-                  env: layer.dash ? 'border-env' : 'bg-env',
-                  neutral: layer.dash ? 'border-ink-muted' : 'bg-ink-muted',
-                  target: layer.dash ? 'border-target' : 'bg-target',
-                  ghost: layer.dash ? 'border-ghost' : 'bg-ghost',
-                }[layer.tone],
-              )}
+            <LineSwatch
+              tone={layer.tone}
+              dashed={layer.dash !== undefined}
+              thick={layer.width > 3}
             />
             {layer.label}
             {valueOf === undefined ? null : (
@@ -78,7 +69,10 @@ function LegendValue({
   );
 }
 
-/** ` · compared 50%` after a layer's value, when another roast's line is drawn with it. */
+/**
+ * ` · compared 50%` (or the layer's own word: ` · ghost 172.0 °C`) after a layer's value, when
+ * another roast's line is drawn with it; nothing where that line has no value then.
+ */
 function ComparedValue({
   layer,
   valueOf,
@@ -88,11 +82,12 @@ function ComparedValue({
   valueOf: (layer: LineLayer) => number | undefined;
   unit: TemperatureUnit;
 }) {
-  if (!layer) return null;
+  const value = layer ? valueOf(layer) : undefined;
+  if (!layer || value === undefined) return null;
   return (
     <>
-      <span>· compared</span>
-      <LegendValue layer={layer} value={valueOf(layer)} unit={unit} />
+      <span>· {layer.compareLabel ?? 'compared'}</span>
+      <LegendValue layer={layer} value={value} unit={unit} />
     </>
   );
 }

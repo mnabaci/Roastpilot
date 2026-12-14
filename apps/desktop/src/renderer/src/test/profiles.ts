@@ -62,6 +62,22 @@ export const CURVE: AutoProfile = {
   ],
 };
 
+/** Light · Curve's points and development on the fixture's phases (Heat on ends at 150 °C). */
+export const LIGHT_CURVE: AutoProfile = {
+  ...CURVE,
+  devTimeS: 105,
+  curve: [
+    { tS: 0, c: 180 },
+    { tS: 75, c: 87 },
+    { tS: 185, c: 110 },
+    { tS: 305, c: 150 },
+    { tS: 379, c: 165 },
+    { tS: 477, c: 180 },
+    { tS: 558, c: 190 },
+    { tS: 663, c: 197 },
+  ],
+};
+
 export const BUILT_INS: ProfileEntry[] = [
   { profile: STEPS, builtIn: true },
   { profile: CURVE, builtIn: true },

@@ -5,6 +5,19 @@ import { roastChartData } from './roast-chart-data';
 const RAW = { smoothingS: 0 };
 
 describe('roastChartData outputs strip', () => {
+  it('draws the drum behind heater and fan, so a drum at 100% never hides the heater', () => {
+    const { layers } = roastChartData(
+      READY_ROAST,
+      [{ atMs: 0, values: { bt: 100, heater: 100, fan: 30, drum: 1 } }],
+      RAW,
+    );
+    expect(layers.filter((l) => l.axis === 'output').map((l) => l.id)).toEqual([
+      'drum',
+      'heater',
+      'fan',
+    ]);
+  });
+
   it('draws an on/off drum at 0 or 100%, and a drum speed as it is', () => {
     const drumOf = (values: number[]) =>
       roastChartData(

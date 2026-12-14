@@ -42,14 +42,16 @@
       <div style="font-size: 15px; font-weight: 600">Roast curve · Medium</div>
       <div class="label" style="display: flex; flex-wrap: wrap; gap: 16px; color: var(--ink-muted)">
         <span style="display: flex; align-items: center; gap: 6px"
-          ><span style="width: 18px; height: 3px; background: var(--heat)"></span>Temperature</span
+          ><span style="width: 18px; border-top: 2px dashed var(--target)"></span>Target
+          <b style="color: var(--ink); font-weight: 600">166.9 °C</b></span
         ><span style="display: flex; align-items: center; gap: 6px"
-          ><span style="width: 18px; border-top: 2px dashed var(--target)"></span>Target</span
+          ><span style="width: 18px; height: 3px; background: var(--heat)"></span>Temperature
+          <b style="color: var(--ink); font-weight: 600">172.2 °C</b> · ghost
+          <b style="color: var(--ink); font-weight: 600">170.4 °C</b></span
         ><span style="display: flex; align-items: center; gap: 6px"
-          ><span style="width: 18px; height: 2px; background: var(--air)"></span>RoR</span
-        ><span style="display: flex; align-items: center; gap: 6px"
-          ><span style="width: 18px; height: 2px; background: var(--ghost)"></span>Ghost · Oct
-          29</span
+          ><span style="width: 18px; height: 2px; background: var(--air)"></span>RoR
+          <b style="color: var(--ink); font-weight: 600">14.3 °C/min</b> · ghost
+          <b style="color: var(--ink); font-weight: 600">12.7 °C/min</b></span
         >
       </div>
     </div>
@@ -156,15 +158,7 @@
         stroke-dasharray="4 4"
       />
       <text x="680" y="36" fill="var(--ink)" font-size="13" font-weight="600">First crack</text>
-      <line
-        x1="709"
-        y1="20"
-        x2="709"
-        y2="240"
-        stroke="var(--ghost)"
-        stroke-width="1.5"
-        stroke-dasharray="4 4"
-      />
+      <line x1="709" y1="20" x2="709" y2="32" stroke="var(--ink-muted)" stroke-width="3" />
     </svg>
   </div>
 </div>

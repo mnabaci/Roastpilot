@@ -40,6 +40,11 @@ export interface LineLayer {
    * entry. Listed on its own when that layer isn't there.
    */
   compareOf?: string;
+  /**
+   * The word before a compared line's value in the legend: "compared" by default, "ghost" for the
+   * Roast screen's ghost ("Temperature 172.2 °C · ghost 172.0 °C").
+   */
+  compareLabel?: string;
   points: readonly ChartPoint[];
 }
 
@@ -105,7 +110,11 @@ export type ChartLayer = LineLayer | ChartAid;
 export const isLineLayer = (layer: ChartLayer): layer is LineLayer =>
   layer.kind === undefined || layer.kind === 'line';
 
-/** A labelled vertical line: Charge, First crack, Drop. */
+/**
+ * A moment on the chart. `ink`: a labelled dashed vertical line (Charge, First crack, Drop).
+ * `ghost`: another roast's moment (the ghost's first crack), a short unlabelled tick at the top
+ * edge in the ghost's colour, named in the hover readout and the chart's text alternative.
+ */
 export interface ChartMarker {
   id: string;
   label: string;

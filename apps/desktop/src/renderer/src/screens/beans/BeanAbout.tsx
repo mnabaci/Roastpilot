@@ -1,7 +1,7 @@
 import { beanHints } from '@roastpilot/core';
 import type { Bean } from '@roastpilot/shared';
 import { CollapsibleCard } from '@roastpilot/ui';
-import { Lightbulb } from 'lucide-react';
+import { HintList } from '../../features/HintList';
 import { aboutSummary } from './bean-detail';
 import { BeanFields } from './BeanFields';
 import type { BeanDraftState } from './use-bean-draft';
@@ -32,16 +32,7 @@ export function BeanAbout({
       onOpenChange={onOpenChange}
     >
       <BeanFields bean={bean} state={state} readOnly={!editing} />
-      {hints.length > 0 ? (
-        <ul className="flex flex-col gap-1.5 border-t border-border pt-4">
-          {hints.map((hint) => (
-            <li key={hint} className="flex items-start gap-2 text-label text-ink-muted">
-              <Lightbulb aria-hidden="true" className="mt-px size-4 shrink-0" />
-              {hint}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <HintList hints={hints.map((text) => ({ text }))} className="pt-4" />
     </CollapsibleCard>
   );
 }

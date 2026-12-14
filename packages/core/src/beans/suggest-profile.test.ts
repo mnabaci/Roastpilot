@@ -53,14 +53,12 @@ describe('bestFavourite', () => {
 });
 
 describe('suggestProfile', () => {
-  it('falls back on the first available with no bean or no favourites', () => {
-    expect(suggestProfile({ bean: undefined, beans: [], roasts: [], available })).toEqual({
-      profileId: 'first',
-      reason: 'The default · star a roast of this bean to improve it',
-    });
-    expect(
-      suggestProfile({ bean: bean(1), beans: [bean(1)], roasts: [], available })?.profileId,
-    ).toBe('first');
+  it('falls back on the first available with no bean or no favourites, marked as the fallback', () => {
+    const fallback = { profileId: 'first', reason: "The roaster's default", fallback: true };
+    expect(suggestProfile({ bean: undefined, beans: [], roasts: [], available })).toEqual(fallback);
+    expect(suggestProfile({ bean: bean(1), beans: [bean(1)], roasts: [], available })).toEqual(
+      fallback,
+    );
   });
 
   it('has nothing to suggest with no profiles', () => {

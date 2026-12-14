@@ -19,6 +19,7 @@ export function coolingOutputs({ beans, drum, coolerHelpsDrum, drumOn }: Cooling
     ['fan', air ? 100 : 0],
     ['cooling', cooler ? 100 : 0],
     ['drum', air ? drumOn : 0],
-    ['filter', beans ? FILTER_ON : 0],
+    // The hot empty drum still smokes (chaff, oil): the filter fan runs while either cooling does.
+    ['filter', air ? FILTER_ON : 0],
   ];
 }

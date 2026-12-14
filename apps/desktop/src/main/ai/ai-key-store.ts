@@ -8,6 +8,14 @@ import {
   type Result,
 } from '@roastpilot/shared';
 import { join } from 'node:path';
+import {
+  isMissing,
+  last4Data,
+  last4FileName,
+  readLast4,
+  writeReplacing,
+  type KeyFiles,
+} from './ai-key-files';
 
 /** Electron's `safeStorage`, as the store uses it: the computer's keychain. */
 export interface KeyCipher {
@@ -15,18 +23,6 @@ export interface KeyCipher {
   encryptString(plain: string): Buffer;
   decryptString(encrypted: Buffer): string;
 }
-
-/** The files the keys live in, so tests can keep them in memory. */
-export interface KeyFiles {
-  read(path: string): Promise<Buffer>;
-  /** Written readable by you alone. */
-  write(path: string, data: Buffer): Promise<void>;
-  rename(from: string, to: string): Promise<void>;
-  remove(path: string): Promise<void>;
-}
-
-const isMissing = (error: unknown) =>
-  (error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT';
 
 /** Each registered provider's key status, by id. */
 export type AiKeys = Readonly<Record<AiProviderId, AiKeyStatus>>;
@@ -37,7 +33,8 @@ export const keyFileName = (provider: AiProviderId): string => `ai-key-${provide
 /**
  * The AI providers' keys, each encrypted with the computer's keychain in its own file in the
  * user-data folder. A key only ever leaves here to its reader: the screen learns whether one is
- * saved and its last four characters. Writes run one at a time and go to a temp file first.
+ * saved and its last four characters, kept beside it so that never waits on the keychain. Writes
+ * run one at a time and go to a temp file first.
  */
 export class AiKeyStore {
   readonly #dir: string;
@@ -62,35 +59,44 @@ export class AiKeyStore {
     this.#logger = deps.logger;
   }
 
-  /** The key, or undefined when none is saved or it can't be read (logged). */
+  /** The key, or undefined when none is saved or it can't be read (logged); opens the keychain. */
   async read(provider: AiProviderId): Promise<string | undefined> {
-    let data: Buffer;
-    try {
-      data = await this.#files.read(this.#path(provider));
-    } catch (error) {
-      if (!isMissing(error))
-        this.#logger.warn('ai.key-unreadable', { provider, error: serializeError(error) });
-      return undefined;
-    }
-    try {
-      const key = this.#cipher.decryptString(data);
-      return key.length > 0 ? key : undefined;
-    } catch (error) {
-      // Another computer's or user's keychain: as good as no key. Saving a new one replaces it.
-      this.#logger.warn('ai.key-unreadable', { provider, error: serializeError(error) });
-      return undefined;
-    }
+    const data = await this.#encrypted(provider);
+    if (data === undefined) return undefined;
+    return this.#decrypt(provider, data);
   }
 
-  /** Whether each provider has a key, and its last four characters. */
+  /**
+   * Whether each provider has a key, and its last four characters: from the files alone, never
+   * the keychain, which can ask for your password and hold main up mid-roast.
+   */
   async status(): Promise<AiKeys> {
     const entries = await Promise.all(
       this.#providers.map(async (provider) => {
-        const key = await this.read(provider);
-        return [provider, { saved: key !== undefined, last4: key?.slice(-4) ?? null }] as const;
+        const saved = (await this.#encrypted(provider)) !== undefined;
+        const last4 = saved ? await readLast4(this.#files, this.#last4Path(provider)) : null;
+        return [provider, { saved, last4 }] as const;
       }),
     );
     return Object.fromEntries(entries);
+  }
+
+  /**
+   * At launch, before you can roast: opens each saved key once, so the keychain asks now if it
+   * will (after an update, say), and keeps the last four of a key saved before they were kept.
+   */
+  checkKeychain(): Promise<void> {
+    return this.#queue(async () => {
+      for (const provider of this.#providers) {
+        const data = await this.#encrypted(provider);
+        if (data === undefined) continue;
+        const key = this.#decrypt(provider, data);
+        this.#logger.info('ai.keychain-checked', { provider, ok: key !== undefined });
+        const last4Path = this.#last4Path(provider);
+        if (key !== undefined && (await readLast4(this.#files, last4Path)) === null)
+          await this.#keepLast4(provider, key);
+      }
+    });
   }
 
   /** Saves the key, replacing the one there; refused where the keychain can't encrypt it. */
@@ -101,19 +107,18 @@ export class AiKeyStore {
         this.#logger.warn('ai.key-not-saved', { provider, reason: 'unsafe-storage' });
         return err({ kind: 'unsafe-storage' });
       }
-      const path = this.#path(provider);
-      const temporary = `${path}.tmp`;
       try {
-        await this.#files.write(temporary, this.#cipher.encryptString(key));
-        await this.#files.rename(temporary, path);
+        await writeReplacing(
+          this.#files,
+          this.#path(provider),
+          this.#cipher.encryptString(key),
+          this.#logger,
+        );
       } catch (error) {
         this.#logger.warn('ai.key-not-saved', { provider, error: serializeError(error) });
-        await this.#files.remove(temporary).catch((removeError: unknown) => {
-          if (!isMissing(removeError))
-            this.#logger.warn('files.temp-not-removed', { error: serializeError(removeError) });
-        });
         return err({ kind: 'storage-failed', message: 'The key could not be saved' });
       }
+      await this.#keepLast4(provider, key);
       this.#logger.info('ai.key-saved', { provider });
       return ok(await this.status());
     });
@@ -131,6 +136,7 @@ export class AiKeyStore {
           return err({ kind: 'storage-failed', message: 'The key could not be removed' });
         }
       }
+      await this.#forgetLast4(provider);
       this.#logger.info('ai.key-removed', { provider });
       return ok(await this.status());
     });
@@ -138,6 +144,52 @@ export class AiKeyStore {
 
   #path(provider: AiProviderId): string {
     return join(this.#dir, keyFileName(provider));
+  }
+
+  #last4Path(provider: AiProviderId): string {
+    return join(this.#dir, last4FileName(provider));
+  }
+
+  /** The key file's encrypted bytes; undefined when none is saved, empty or unreadable (logged). */
+  async #encrypted(provider: AiProviderId): Promise<Buffer | undefined> {
+    try {
+      const data = await this.#files.read(this.#path(provider));
+      return data.length > 0 ? data : undefined;
+    } catch (error) {
+      if (!isMissing(error))
+        this.#logger.warn('ai.key-unreadable', { provider, error: serializeError(error) });
+      return undefined;
+    }
+  }
+
+  /** The only call that opens the keychain: macOS may ask for your password and wait. */
+  #decrypt(provider: AiProviderId, data: Buffer): string | undefined {
+    try {
+      const key = this.#cipher.decryptString(data);
+      return key.length > 0 ? key : undefined;
+    } catch (error) {
+      // Another computer's or user's keychain: as good as no key. Saving a new one replaces it.
+      this.#logger.warn('ai.key-unreadable', { provider, error: serializeError(error) });
+      return undefined;
+    }
+  }
+
+  /** Keeps the key's last four beside it; failing that, shows none rather than an old key's. */
+  async #keepLast4(provider: AiProviderId, key: string): Promise<void> {
+    try {
+      await writeReplacing(this.#files, this.#last4Path(provider), last4Data(key), this.#logger);
+    } catch (error) {
+      this.#logger.warn('ai.key-last4-not-saved', { provider, error: serializeError(error) });
+      await this.#forgetLast4(provider);
+    }
+  }
+
+  /** Removes the kept last four; the key file is what counts, so a failure is only logged. */
+  async #forgetLast4(provider: AiProviderId): Promise<void> {
+    await this.#files.remove(this.#last4Path(provider)).catch((error: unknown) => {
+      if (!isMissing(error))
+        this.#logger.warn('ai.key-last4-not-removed', { provider, error: serializeError(error) });
+    });
   }
 
   /** One write at a time, so a quick Save then Remove never race over the files. */

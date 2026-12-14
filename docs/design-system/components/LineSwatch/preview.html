@@ -1,0 +1,84 @@
+<!-- @dsCard group="Data" height=120 subtitle="A chart line's sample: in the legend, and beside the temperature's comparisons" -->
+<!-- Opened as a file: the token variables from the repo. Served by the design system page, which supplies them. -->
+<link rel="stylesheet" href="../../../../packages/ui/src/styles/tokens.css" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+/>
+<style>
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans, Inter, system-ui, sans-serif);
+  }
+  .wrap {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .value {
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .swatch {
+    width: 18px;
+    flex: none;
+  }
+  .solid {
+    height: 2px;
+  }
+  .thick {
+    height: 3px;
+  }
+  .dashed {
+    border-top: 2px dashed;
+  }
+</style>
+<div class="wrap">
+  <div class="row">
+    <span class="item"
+      ><span class="swatch thick" style="background: var(--heat)"></span>Temperature
+      <span class="value">172.0 °C</span></span
+    >
+    <span class="item"
+      ><span class="swatch solid" style="background: var(--air)"></span>RoR
+      <span class="value">14.3 °C/min</span></span
+    >
+    <span class="item"
+      ><span class="swatch dashed" style="border-color: var(--target)"></span>Plan
+      <span class="value">166.9 °C</span></span
+    >
+    <span class="item"
+      ><span class="swatch solid" style="background: var(--ghost)"></span>Ghost
+      <span class="value">172.0 °C</span></span
+    >
+  </div>
+  <div class="row">
+    <span class="item"
+      ><span class="swatch dashed" style="border-color: var(--target)"></span>Plan
+      <span class="value">+1 °C</span></span
+    >
+    <span class="item"
+      ><span class="swatch solid" style="background: var(--ghost)"></span>Ghost
+      <span class="value">+3 °C · +0:41</span></span
+    >
+  </div>
+</div>

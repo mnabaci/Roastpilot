@@ -1,25 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { CURVE, STEPS } from '../../test/profiles';
+import { CURVE, LIGHT_CURVE, STEPS } from '../../test/profiles';
 import { movePoint } from './draft-edits';
 import { fromDraft, toDraft, type DropLimit, type ProfileDraft } from './profile-draft';
 import { linkDryEnd, settleTargets, targetPointIndexes, targetsSummary } from './target-draft';
 
 const NO_ROASTER: DropLimit = { maxDropC: 232, roasterName: undefined };
-/** Light · Curve's points and development on the fixture's phases (Heat on ends at 150 °C). */
-const LIGHT = {
-  ...CURVE,
-  devTimeS: 105,
-  curve: [
-    { tS: 0, c: 180 },
-    { tS: 75, c: 87 },
-    { tS: 185, c: 110 },
-    { tS: 305, c: 150 },
-    { tS: 379, c: 165 },
-    { tS: 477, c: 180 },
-    { tS: 558, c: 190 },
-    { tS: 663, c: 197 },
-  ],
-};
 const curve = () => toDraft(CURVE, 'c');
 const settle = (draft: ProfileDraft) => settleTargets(draft, CURVE, NO_ROASTER);
 
@@ -109,9 +94,9 @@ describe('linkDryEnd', () => {
   });
 
   it('links a curve profile’s dry end to its step too, and the curve follows', () => {
-    const before = toDraft(LIGHT, 'c');
+    const before = toDraft(LIGHT_CURVE, 'c');
     const linked = linkDryEnd(before, { ...before, dryEndC: '155' });
-    const settled = settleTargets(linked, LIGHT, NO_ROASTER);
+    const settled = settleTargets(linked, LIGHT_CURVE, NO_ROASTER);
     expect(settled.steps[0]).toMatchObject({ name: 'Heat on', endC: '155' });
     expect(settled.points).toEqual([
       { time: '1:15', c: '88.2' },
@@ -125,12 +110,12 @@ describe('linkDryEnd', () => {
   });
 
   it('sets a curve profile’s dry end from its step, and the curve follows', () => {
-    const before = toDraft(LIGHT, 'c');
+    const before = toDraft(LIGHT_CURVE, 'c');
     const after = {
       ...before,
       steps: before.steps.map((s, i) => (i === 0 ? { ...s, endC: '148' } : s)),
     };
-    const settled = settleTargets(linkDryEnd(before, after), LIGHT, NO_ROASTER);
+    const settled = settleTargets(linkDryEnd(before, after), LIGHT_CURVE, NO_ROASTER);
     expect(settled.dryEndC).toBe('148');
     expect(settled.points[2]).toEqual({ time: '5:05', c: '148' });
   });
@@ -157,7 +142,7 @@ describe('targetPointIndexes', () => {
 
 describe('targetsSummary', () => {
   it('says a curve profile’s targets in one line, Total last', () => {
-    expect(targetsSummary(toDraft(LIGHT, 'c'), 663)).toBe(
+    expect(targetsSummary(toDraft(LIGHT_CURVE, 'c'), 663)).toBe(
       '180 °C charge · dry end 5:05 at 150 °C · first crack 9:18 at 190 °C · 1:45 development · drop at 197 °C · 11:03',
     );
   });

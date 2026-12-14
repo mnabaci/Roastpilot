@@ -1,8 +1,10 @@
 import { beanHints, suggestProfile } from '@roastpilot/core';
 import type { Bean, Roaster, RoastSetup, RoastSummary } from '@roastpilot/shared';
 import { Button, NumberField, SelectField } from '@roastpilot/ui';
-import { beanDetail } from '../beans/bean-detail';
+import { Star } from 'lucide-react';
 import { useState } from 'react';
+import { HintList } from '../../features/HintList';
+import { beanDetail } from '../beans/bean-detail';
 import { useAuto, useSettings } from '../../stores/use-stores';
 import { useSaveSettings } from '../settings/use-save-settings';
 import { batchWarning, setupForBean, stockWarning, tunedForG } from './roast-setup';
@@ -41,6 +43,7 @@ export function SetupForm({
         })
       : undefined;
   const suggested = profiles.find((e) => e.profile.id === suggestion?.profileId);
+  const picked = suggested !== undefined && suggested.profile.id === active?.profile.id;
   const batch = batchText ?? (setup.batchG === null ? '' : String(setup.batchG));
   const warning = stockWarning(bean, setup.batchG);
   const tunedFor = tunedForG({ roastMode: mode, coachInManual: coach }, active?.profile);
@@ -83,32 +86,46 @@ export function SetupForm({
       ) : null}
       {batchNote ? <p className="text-label text-ink-muted">{batchNote}</p> : null}
       {warning ? <p className="text-label text-critical-text">{warning}</p> : null}
-      {bean && suggestion && suggested && suggested.profile.id !== active?.profile.id ? (
+      {bean && suggestion && !suggestion.fallback && suggested && !picked ? (
         // What it is, which one, and why; hidden once it is the one picked.
-        <section aria-label="Suggested profile" className="flex flex-col gap-1">
-          <p className="text-label text-ink-muted">Suggested profile</p>
+        <section
+          aria-label="Suggested profile"
+          className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2"
+        >
+          <p className="text-label text-ink-muted">Suggested</p>
           <div className="flex items-center justify-between gap-2">
             <p className="min-w-0 truncate text-body text-ink">{suggested.profile.name}</p>
             <Button
               size="sm"
               className="shrink-0"
+              aria-label={`Use ${suggested.profile.name}`}
               onClick={() => {
                 saveSettings({ autoProfile: suggested.profile.id });
               }}
             >
-              Use this profile
+              Use
             </Button>
           </div>
           <p className="text-label text-ink-muted">{suggestion.reason}</p>
         </section>
       ) : null}
-      {bean
-        ? beanHints(bean).map((hint) => (
-            <p key={hint} className="text-label text-ink-muted">
-              {hint}
-            </p>
-          ))
-        : null}
+      {bean ? (
+        <HintList
+          hints={[
+            // Only the default to offer: say how to get a real suggestion instead.
+            ...(suggestion?.fallback
+              ? [
+                  {
+                    text: `Star a roast of ${bean.name} you liked, and its profile is suggested here`,
+                    icon: Star,
+                  },
+                ]
+              : []),
+            ...beanHints(bean).map((text) => ({ text })),
+          ]}
+          className="pt-3"
+        />
+      ) : null}
     </>
   );
 }

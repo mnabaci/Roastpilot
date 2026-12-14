@@ -2,33 +2,41 @@ import { diffNumber, rorSymbol, tempNumber, tempSymbol } from '@roastpilot/share
 import { formatClock, formatNumber, StatCard } from '@roastpilot/ui';
 import { useTemperatureUnit } from '../../features/use-temperature-unit';
 import type { RoastNumbers } from './roast-numbers';
+import { TempComparisons } from './TempComparisons';
+import type { TempComparison } from './temp-comparisons';
 
 // A time that isn't a finite number shows a dash, never NaN:NaN.
 const clock = (s: number | undefined) =>
   s === undefined || !Number.isFinite(s) ? undefined : formatClock(s);
 
-/** The temperature, with ET on its label row on a roaster that has one. */
+/**
+ * The temperature, with ET on its label row on a roaster that has one, and under it how it
+ * compares with the plan and the ghost, or else its line.
+ */
 function TemperatureCard({
   bt,
   et,
   tempName,
   etShort,
   tempLine,
+  comparisons,
 }: {
   bt: number | undefined;
   et: number | undefined;
   tempName: string;
   etShort: string | undefined;
   tempLine: string | undefined;
+  comparisons: readonly TempComparison[];
 }) {
   const unit = useTemperatureUnit();
+  const context = comparisons.length > 0 ? <TempComparisons items={comparisons} /> : tempLine;
   return (
     <StatCard
       label={tempName}
       value={bt === undefined ? undefined : tempNumber(bt, unit, 1)}
       unit={tempSymbol(unit)}
       tone="heat"
-      {...(tempLine ? { context: tempLine } : {})}
+      {...(context ? { context } : {})}
       {...(etShort
         ? {
             secondary: {
@@ -49,6 +57,7 @@ export function RoastNumbersRow({
   tempName,
   etShort,
   tempLine,
+  comparisons,
   rorLine,
 }: {
   numbers: RoastNumbers;
@@ -56,8 +65,10 @@ export function RoastNumbersRow({
   tempName: string;
   /** Its short name for ET, on a roaster with an ET probe: shown beside the temperature. */
   etShort?: string | undefined;
-  /** How today compares with the plan in Auto, or else with the ghost. */
+  /** The temperature's line when it compares with nothing: in Auto preheat, the charge temperature. */
   tempLine?: string | undefined;
+  /** Mid-roast, how today compares with the plan (in Auto) and the ghost you picked. */
+  comparisons: readonly TempComparison[];
   /** The RoR the running Auto step aims for. */
   rorLine?: string | undefined;
 }) {
@@ -70,6 +81,7 @@ export function RoastNumbersRow({
         tempName={tempName}
         etShort={etShort}
         tempLine={tempLine}
+        comparisons={comparisons}
       />
       <StatCard
         label="RoR"

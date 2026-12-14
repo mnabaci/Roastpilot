@@ -49,13 +49,15 @@ function targetControl(heat: TargetHeat, tuning: AutoTuning): OutputController {
 
 /**
  * The controller for one phase's heat mode; a new one for each phase. Only a curve phase after
- * another takes `fromPct`, the heater the last one left, so the change between them is slewed too.
+ * another takes `fromPct`, the heater the last one left, so the change between them is slewed too,
+ * and `plannedFirstCrackS`, where its aim's look-ahead stops until your tap.
  */
 export function heatControlFor(
   heat: PhaseHeat,
   tuning: AutoTuning,
   curve: readonly CurvePoint[],
   fromPct?: number,
+  plannedFirstCrackS?: number,
 ): OutputController {
   switch (heat.mode) {
     case 'fixed':
@@ -63,6 +65,6 @@ export function heatControlFor(
     case 'target':
       return targetControl(heat, tuning);
     case 'follow':
-      return followControl(heat, tuning.curveFollow, curve, fromPct);
+      return followControl(heat, tuning.curveFollow, curve, fromPct, plannedFirstCrackS);
   }
 }

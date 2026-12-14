@@ -117,6 +117,37 @@ export const LatestValues: Story = {
   args: { ...DuringARoast.args, showLatest: true },
 };
 export const LatestValuesLight: Story = { ...LatestValues, globals: { theme: 'Light' } };
+/**
+ * A ghost behind: its values follow today's in the legend ("· ghost"), its moments are ticks at
+ * the top edge, named on hover. It runs 20 s behind and ends at 8:30.
+ */
+const ghostOf = (layer: LineLayer, label: string): LineLayer => ({
+  ...layer,
+  id: `ghost-${layer.id}`,
+  label,
+  tone: 'ghost',
+  width: layer.axis === 'ror' ? 1.5 : 2,
+  compareOf: layer.id,
+  compareLabel: 'ghost',
+  points: layer.points.filter((p) => p.t >= 0 && p.t <= 490).map((p) => ({ t: p.t + 20, v: p.v })),
+});
+export const WithGhost: Story = {
+  args: {
+    ...LatestValues.args,
+    layers: [
+      ghostOf(temperature, 'Ghost'),
+      ghostOf(ror, 'Ghost RoR'),
+      ...(LatestValues.args?.layers ?? []),
+    ],
+    markers: [
+      { id: 'charge', label: 'Charge', t: 0, tone: 'ink' },
+      { id: 'fc', label: 'First crack', t: 480, tone: 'ink' },
+      { id: 'ghost-dry-end', label: 'Ghost dry end', t: 290, tone: 'ghost' },
+      { id: 'ghost-first-crack', label: 'Ghost FC', t: 500, tone: 'ghost' },
+    ],
+  },
+};
+export const WithGhostLight: Story = { ...WithGhost, globals: { theme: 'Light' } };
 export const LatestValuesFahrenheit: Story = {
   args: { ...LatestValues.args, temperatureUnit: 'f', temperatureFloorC: (150 - 32) / 1.8 },
 };
