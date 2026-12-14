@@ -45,6 +45,13 @@ describe('rorRiseAfterFirstCrack', () => {
     expect(rorRiseAfterFirstCrack(shorter)).toBeUndefined();
   });
 
+  it('says nothing when the rise is gone once rounded as shown: 7.3 after 7.26 reads 7, up from 7', () => {
+    const slightly = withTargets(LIGHT_CURVE, { ...lightCurve, devTimeS: 45, dropC: 195.5 });
+    expect(rorRiseAfterFirstCrack(slightly)).toBeUndefined();
+    // In °F too: 13.2 after 13.06, both 13 °F/min.
+    expect(rorRiseAfterFirstCrack(slightly, 'f')).toBeUndefined();
+  });
+
   it('reads a step profile off its planned curve: Light · Steps at 0:35 is 10, up from 7', () => {
     expect(rorRiseAfterFirstCrack(LIGHT_STEPS)).toBeUndefined();
     expect(whole(rorRiseAfterFirstCrack({ ...LIGHT_STEPS, devTimeS: 35 }))).toEqual({

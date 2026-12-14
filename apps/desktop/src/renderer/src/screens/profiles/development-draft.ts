@@ -56,7 +56,7 @@ export function keepDevelopmentRise(
  * Development"; undefined when it doesn't.
  */
 export function rorRiseLine(profile: AutoProfile, unit: TemperatureUnit): string | undefined {
-  const rise = rorRiseAfterFirstCrack(profile);
+  const rise = rorRiseAfterFirstCrack(profile, unit);
   if (!rise) return undefined;
   const whole = (ror: number) => String(Math.round(diffToUnit(ror, unit)));
   return `RoR rises after first crack (${whole(rise.afterFirstCrack)} ${rorSymbol(unit)}, up from ${whole(rise.beforeFirstCrack)}) · lower Drop or lengthen Development`;
