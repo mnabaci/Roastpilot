@@ -1,8 +1,9 @@
 import { tempSymbol } from '@roastpilot/shared';
-import { formatClock, NumberField, ReadValue } from '@roastpilot/ui';
+import { cn, formatClock, formatNumber, NumberField } from '@roastpilot/ui';
+import { useId, type ReactNode } from 'react';
 import type { DraftErrors, ProfileDraft } from './profile-draft';
 
-type TargetKey =
+type FieldKey =
   | 'chargeC'
   | 'dryEndTime'
   | 'dryEndC'
@@ -12,51 +13,78 @@ type TargetKey =
   | 'dropC'
   | 'batchG';
 
-interface TargetCell {
-  key: TargetKey;
-  label: string;
-  /** `temp`: the draft's temperature unit. */
-  unit?: 'temp' | 'g';
-  /** One line under the field while it has no error. */
-  hint?: string;
+/**
+ * One milestone, in the order the roast meets it: its name, then its time large and its
+ * temperature under it, quieter, read or as fields. Fields keep their own names for screen readers
+ * ("Dry end", "Dry end temp"), shown once above as the milestone's name.
+ */
+function Milestone({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
+      <span id={id} className="text-label text-ink-muted">
+        {title}
+      </span>
+      {children}
+    </div>
+  );
 }
 
-const CHARGE: TargetCell = { key: 'chargeC', label: 'Charge temp', unit: 'temp' };
-const DEVELOPMENT: TargetCell = { key: 'devTime', label: 'Development' };
-// The BT cap is drop + 3 °C: drawn on the preview, never typed.
-const DROP: TargetCell = { key: 'dropC', label: 'Drop', unit: 'temp' };
-// The batch it was tuned for: a different batch on the Roast screen runs off its plan.
-const BATCH: TargetCell = { key: 'batchG', label: 'Tuned for', unit: 'g', hint: 'Batch size' };
-
-/** A curve profile's: each moves its point on the curve, and the points between follow. */
-const CURVE_CELLS: readonly TargetCell[] = [
-  CHARGE,
-  { key: 'dryEndTime', label: 'Dry end' },
-  { key: 'dryEndC', label: 'Dry end temp', unit: 'temp' },
-  { key: 'firstCrackTime', label: 'First crack' },
-  { key: 'firstCrackC', label: 'First crack temp', unit: 'temp' },
-  DEVELOPMENT,
-  DROP,
-];
-
-/** A step profile's: its steps keep their own times, and dry end is one value with its step. */
-const STEP_CELLS: readonly TargetCell[] = [
-  CHARGE,
-  { key: 'dryEndC', label: 'Dry end', unit: 'temp' },
-  DEVELOPMENT,
-  DROP,
-];
+/** A read value, large (`main`) or quiet under it, labelled for screen readers. */
+function Value({ label, text, main }: { label: string; text: string; main?: boolean }) {
+  const id = useId();
+  return (
+    <>
+      <span id={id} className="sr-only">
+        {label}
+      </span>
+      <p
+        aria-labelledby={id}
+        className={cn(
+          'truncate tabular-nums',
+          main ? 'text-heading text-ink' : 'text-label text-ink-muted',
+        )}
+      >
+        {text}
+      </p>
+    </>
+  );
+}
 
 /**
- * A profile's targets (docs/spec/ui.md, Profiles screen): charge, dry end, first crack (a curve
- * profile's), development and drop to type; Total, when it drops, shown; then the batch it was
- * tuned for.
+ * In Edit, a time the card doesn't take (charge at 0:00, the Total): a field's height, so the rows
+ * of times and temperatures line up across the card.
+ */
+function FixedTime({ label, text }: { label: string; text: string }) {
+  const id = useId();
+  return (
+    <>
+      <span id={id} className="sr-only">
+        {label}
+      </span>
+      <p
+        aria-labelledby={id}
+        // A field keeps 6 px over its box for its hidden label; so does this.
+        className="mt-1.5 flex h-control-sm items-center text-body text-ink tabular-nums"
+      >
+        {text}
+      </p>
+    </>
+  );
+}
+
+/**
+ * A profile's targets (docs/spec/ui.md, Profiles screen), as the roast runs: Charge, Dry end, First
+ * crack (a curve profile's), Development, Drop, then the batch it was tuned for. A milestone shows
+ * its time large and its temperature under it; Drop's time is the Total, first crack +
+ * development. In Edit the same columns hold the fields, time above temperature.
  */
 export function TargetFields({
   draft,
   errors,
   steps,
   totalS,
+  devS,
   readOnly,
   onChange,
 }: {
@@ -65,28 +93,128 @@ export function TargetFields({
   steps: boolean;
   /** The planned drop, from the last profile that worked. */
   totalS: number | undefined;
+  /** Its development, for its share of the roast. */
+  devS: number | undefined;
   readOnly: boolean;
   onChange: (part: Partial<ProfileDraft>) => void;
 }) {
-  const field = ({ key, label, unit, hint }: TargetCell) => (
+  const temp = tempSymbol(draft.unit);
+  const withTemp = (value: string) => (value.trim() === '' ? '–' : `${value} ${temp}`);
+  const field = (key: FieldKey, label: string, unit?: string, hint?: string) => (
     <NumberField
       key={key}
       label={label}
+      hideLabel
       value={draft[key]}
-      readOnly={readOnly}
       invalid={Boolean(errors[key])}
       hint={errors[key] ?? hint}
-      {...(unit ? { unit: unit === 'temp' ? tempSymbol(draft.unit) : unit } : {})}
+      {...(unit ? { unit } : {})}
       onChange={(value) => {
         onChange({ [key]: value });
       }}
     />
   );
+  const share =
+    totalS !== undefined && devS !== undefined && totalS > 0
+      ? `${formatNumber((devS / totalS) * 100, 0)} % of the roast`
+      : 'After first crack';
   return (
-    <div className="grid grid-cols-4 items-start gap-3 xl:grid-cols-5">
-      {(steps ? STEP_CELLS : CURVE_CELLS).map((cell) => field(cell))}
-      <ReadValue label="Total" value={totalS === undefined ? '' : formatClock(totalS)} numeric />
-      {field(BATCH)}
+    <div
+      className={cn(
+        'grid items-start gap-x-4 gap-y-4',
+        steps ? 'grid-cols-5' : 'grid-cols-3 xl:grid-cols-6',
+      )}
+    >
+      <Milestone title="Charge">
+        {readOnly ? (
+          <>
+            <Value label="Charge temp" text={withTemp(draft.chargeC)} main />
+            <Value label="Charge time" text="Start" />
+          </>
+        ) : (
+          <>
+            {steps ? null : <FixedTime label="Charge time" text="0:00" />}
+            {field('chargeC', 'Charge temp', temp)}
+          </>
+        )}
+      </Milestone>
+      <Milestone title="Dry end">
+        {steps ? (
+          readOnly ? (
+            <>
+              <Value label="Dry end temp" text={withTemp(draft.dryEndC)} main />
+              <Value label="Dry end step" text="With its step" />
+            </>
+          ) : (
+            field('dryEndC', 'Dry end', temp)
+          )
+        ) : readOnly ? (
+          <>
+            <Value label="Dry end time" text={draft.dryEndTime || '–'} main />
+            <Value label="Dry end temp" text={withTemp(draft.dryEndC)} />
+          </>
+        ) : (
+          <>
+            {field('dryEndTime', 'Dry end')}
+            {field('dryEndC', 'Dry end temp', temp)}
+          </>
+        )}
+      </Milestone>
+      {steps ? null : (
+        <Milestone title="First crack">
+          {readOnly ? (
+            <>
+              <Value label="First crack time" text={draft.firstCrackTime || '–'} main />
+              <Value label="First crack temp" text={withTemp(draft.firstCrackC)} />
+            </>
+          ) : (
+            <>
+              {field('firstCrackTime', 'First crack')}
+              {field('firstCrackC', 'First crack temp', temp)}
+            </>
+          )}
+        </Milestone>
+      )}
+      <Milestone title="Development">
+        {readOnly ? (
+          <Value label="Development time" text={draft.devTime || '–'} main />
+        ) : (
+          field('devTime', 'Development')
+        )}
+        <Value label="Development share" text={share} />
+      </Milestone>
+      <Milestone title="Drop">
+        {/* Drop's time is the Total: it moves with first crack and development. */}
+        {readOnly ? (
+          <>
+            <Value label="Total" text={totalS === undefined ? '–' : formatClock(totalS)} main />
+            <Value label="Drop temp" text={withTemp(draft.dropC)} />
+          </>
+        ) : (
+          <>
+            {steps ? null : (
+              <FixedTime label="Total" text={totalS === undefined ? '–' : formatClock(totalS)} />
+            )}
+            {field('dropC', 'Drop', temp)}
+            {steps ? (
+              <Value
+                label="Total"
+                text={totalS === undefined ? '–' : `Total ${formatClock(totalS)}`}
+              />
+            ) : null}
+          </>
+        )}
+      </Milestone>
+      <Milestone title="Tuned for">
+        {readOnly ? (
+          <>
+            <Value label="Batch" text={draft.batchG ? `${draft.batchG} g` : '–'} main />
+            <Value label="Batch size" text="Batch size" />
+          </>
+        ) : (
+          field('batchG', 'Tuned for', 'g', 'Batch size')
+        )}
+      </Milestone>
     </div>
   );
 }

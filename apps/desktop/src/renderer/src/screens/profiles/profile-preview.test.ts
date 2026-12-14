@@ -26,21 +26,15 @@ describe('profilePreview', () => {
       ['First crack', 399],
       ['Drop', 489],
     ]);
-    expect(preview.aids).toEqual([
-      {
-        kind: 'phase-bands',
-        id: 'phase-bands',
-        bands: [
-          { label: 'Drying', toC: 150 },
-          { label: 'Maillard', fromC: 150, toC: 191 },
-          { label: 'Development', fromC: 191 },
-        ],
-      },
-      { kind: 'level-line', id: 'cap', label: 'Cap', c: 200 },
+    // No phase bands: in a chart this small the markers already show the phases.
+    expect(preview.aids).toEqual([]);
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 200 },
+      { t: 489, v: 200 },
     ]);
   });
 
-  it("marks a curve profile's targets, the bands between them and the cap", () => {
+  it("marks a curve profile's targets, and the cap as a line named in the legend", () => {
     const preview = profilePreview(CURVE);
     expect(preview.markers.map((m) => [m.label, m.t])).toEqual([
       ['Charge', 0],
@@ -49,17 +43,15 @@ describe('profilePreview', () => {
       ['First crack', 510],
       ['Drop', 600],
     ]);
-    expect(preview.aids).toEqual([
-      {
-        kind: 'phase-bands',
-        id: 'phase-bands',
-        bands: [
-          { label: 'Drying', toC: 150 },
-          { label: 'Maillard', fromC: 150, toC: 183.3 },
-          { label: 'Development', fromC: 183.3 },
-        ],
-      },
-      { kind: 'level-line', id: 'cap', label: 'Cap', c: 200 },
+    expect(preview.aids).toEqual([]);
+    expect(layer(preview, 'cap')).toMatchObject({
+      label: 'Cap',
+      axis: 'temperature',
+      dash: [2, 4],
+    });
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 200 },
+      { t: 600, v: 200 },
     ]);
   });
 
@@ -70,7 +62,10 @@ describe('profilePreview', () => {
       curve: [...CURVE.curve.slice(0, -1), { tS: 570, c: 202 }],
     });
     expect(preview.markers.find((m) => m.id === 'drop')?.t).toBe(570);
-    expect(preview.aids.at(-1)).toEqual({ kind: 'level-line', id: 'cap', label: 'Cap', c: 205 });
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 205 },
+      { t: 570, v: 205 },
+    ]);
   });
 
   it('moves everything with a longer soak', () => {

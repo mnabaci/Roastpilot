@@ -410,7 +410,12 @@ describe('ProfilesScreen', () => {
       expect(card.getByRole('textbox', { name: 'Point 1 time' })).toHaveValue('1:04');
       expect(card.queryByRole('textbox', { name: 'Point 2 time' })).toBeNull();
       expect(card.getByLabelText('Point 2 time')).toHaveTextContent('5:05');
-      expect(card.getAllByText('Set in Targets')).toHaveLength(2);
+      // Charge and the two target points name their target, set in Targets.
+      expect(card.getAllByTitle('Set in Targets').map((tag) => tag.textContent)).toEqual([
+        'Charge · set in Targets',
+        'Dry end · set in Targets',
+        'Drop · set in Targets',
+      ]);
       expect(card.queryByRole('button', { name: 'Remove point 2' })).toBeNull();
       expect(card.getByRole('button', { name: 'Remove point 1' })).toBeInTheDocument();
     });

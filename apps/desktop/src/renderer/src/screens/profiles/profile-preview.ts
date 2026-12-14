@@ -1,14 +1,7 @@
-import {
-  phaseBandEdges,
-  plannedCurve,
-  profileTargets,
-  smoothCurve,
-  timeAtC,
-  turningPoint,
-} from '@roastpilot/core';
+import { plannedCurve, profileTargets, smoothCurve, timeAtC, turningPoint } from '@roastpilot/core';
 import type { AutoProfile, CurvePoint, ProfilePhase } from '@roastpilot/shared';
 import type { ChartAid, ChartMarker, ChartPoint, LineLayer } from '@roastpilot/ui';
-import { phaseBandList, PLAN_STEP_S } from '../roast/roast-chart-data';
+import { PLAN_STEP_S } from '../roast/roast-chart-data';
 
 /** The moment each phase is planned to end. */
 function phaseEnd(phase: ProfilePhase, startS: number, curve: readonly CurvePoint[]): number {
@@ -31,7 +24,8 @@ const marker = (id: string, label: string, t: number): ChartMarker => ({
 /**
  * The Profiles screen's chart (docs/spec/ui.md, Profiles screen): the planned curve dashed, heater
  * and fan as planned steps; every target as the Roast screen marks it (charge, the turning point,
- * dry end, first crack, drop), the phase bands between them, and the BT cap as a level line.
+ * dry end, first crack, drop), and the BT cap as a thin dashed line named in the legend. No phase
+ * bands: in a chart this small the five markers already show the phases.
  */
 export function profilePreview(profile: AutoProfile): {
   layers: LineLayer[];
@@ -57,12 +51,6 @@ export function profilePreview(profile: AutoProfile): {
   const output = (id: string, label: string, tone: 'heat' | 'air', points: ChartPoint[]) =>
     ({ id, label, axis: 'output', tone, width: 2, step: true, points }) as const;
   const { dryEnd, firstCrack } = profileTargets(profile);
-  const edges = phaseBandEdges({
-    profileDryEndC: dryEnd.c,
-    expectedFirstCrackC: firstCrack.c,
-    dryEndAtC: undefined,
-    firstCrackAtC: undefined,
-  });
   return {
     layers: [
       {
@@ -74,13 +62,23 @@ export function profilePreview(profile: AutoProfile): {
         dash: [6, 6],
         points: curve.map((p) => ({ t: p.tS, v: p.c })),
       },
+      // Named in the legend, its value on hover: never a label over the Drop marker.
+      {
+        id: 'cap',
+        label: 'Cap',
+        axis: 'temperature',
+        tone: 'neutral',
+        width: 1,
+        dash: [2, 4],
+        points: [
+          { t: 0, v: profile.capC },
+          { t: dropS, v: profile.capC },
+        ],
+      },
       output('heater', 'Heater', 'heat', heater),
       output('fan', 'Fan', 'air', fan),
     ],
-    aids: [
-      { kind: 'phase-bands', id: 'phase-bands', bands: phaseBandList(edges) },
-      { kind: 'level-line', id: 'cap', label: 'Cap', c: profile.capC },
-    ],
+    aids: [],
     markers: [
       marker('charge', 'Charge', 0),
       marker('turning-point', 'TP', turningPoint(profile).tS),

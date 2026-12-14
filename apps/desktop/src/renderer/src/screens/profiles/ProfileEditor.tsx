@@ -123,6 +123,7 @@ export function ProfileEditor({
           errors={errors}
           steps={steps}
           totalS={totalS}
+          devS={shown.devTimeS}
           readOnly={readOnly}
           onChange={(part) => {
             edit({ ...draft, ...part });
