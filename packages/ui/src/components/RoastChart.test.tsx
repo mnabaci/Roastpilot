@@ -851,9 +851,9 @@ describe('RoastChart', () => {
         'First crack',
       ]);
       const lines = calls.filter((c) => c.name === 'lineTo').map((c) => c.args);
-      // First crack's line runs the plot's height; the ghost's tick only 10px down from the top.
+      // First crack's line runs the plot's height; the ghost's tick only 12px down from the top.
       expect(lines).toContainEqual([400, 300]);
-      expect(lines).toContainEqual([500, 10]);
+      expect(lines).toContainEqual([500, 12]);
       expect(lines).not.toContainEqual([500, 300]);
     });
 
