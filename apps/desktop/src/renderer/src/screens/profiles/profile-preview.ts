@@ -1,7 +1,14 @@
-import { plannedCurve, smoothCurve, timeAtC } from '@roastpilot/core';
+import {
+  phaseBandEdges,
+  plannedCurve,
+  profileTargets,
+  smoothCurve,
+  timeAtC,
+  turningPoint,
+} from '@roastpilot/core';
 import type { AutoProfile, CurvePoint, ProfilePhase } from '@roastpilot/shared';
-import type { LineLayer, ChartMarker, ChartPoint } from '@roastpilot/ui';
-import { PLAN_STEP_S } from '../roast/roast-chart-data';
+import type { ChartAid, ChartMarker, ChartPoint, LineLayer } from '@roastpilot/ui';
+import { phaseBandList, PLAN_STEP_S } from '../roast/roast-chart-data';
 
 /** The moment each phase is planned to end. */
 function phaseEnd(phase: ProfilePhase, startS: number, curve: readonly CurvePoint[]): number {
@@ -13,12 +20,22 @@ function phaseEnd(phase: ProfilePhase, startS: number, curve: readonly CurvePoin
 
 const heatPct = (phase: ProfilePhase) => phase.heat.pct;
 
+/** A target's line on the preview, named as the Roast screen names it. */
+const marker = (id: string, label: string, t: number): ChartMarker => ({
+  id,
+  label,
+  t,
+  tone: 'ink',
+});
+
 /**
- * The Profiles screen's chart: the planned curve dashed, heater and fan as planned steps, and the
- * dry end and planned drop (docs/spec/ui.md, Profiles screen).
+ * The Profiles screen's chart (docs/spec/ui.md, Profiles screen): the planned curve dashed, heater
+ * and fan as planned steps; every target as the Roast screen marks it (charge, the turning point,
+ * dry end, first crack, drop), the phase bands between them, and the BT cap as a level line.
  */
 export function profilePreview(profile: AutoProfile): {
   layers: LineLayer[];
+  aids: ChartAid[];
   markers: ChartMarker[];
 } {
   // Drawn and timed along the same smooth curve Auto follows.
@@ -39,7 +56,13 @@ export function profilePreview(profile: AutoProfile): {
   }
   const output = (id: string, label: string, tone: 'heat' | 'air', points: ChartPoint[]) =>
     ({ id, label, axis: 'output', tone, width: 2, step: true, points }) as const;
-  const dryEndS = timeAtC(curve, profile.dryEndC);
+  const { dryEnd, firstCrack } = profileTargets(profile);
+  const edges = phaseBandEdges({
+    profileDryEndC: dryEnd.c,
+    expectedFirstCrackC: firstCrack.c,
+    dryEndAtC: undefined,
+    firstCrackAtC: undefined,
+  });
   return {
     layers: [
       {
@@ -54,11 +77,16 @@ export function profilePreview(profile: AutoProfile): {
       output('heater', 'Heater', 'heat', heater),
       output('fan', 'Fan', 'air', fan),
     ],
+    aids: [
+      { kind: 'phase-bands', id: 'phase-bands', bands: phaseBandList(edges) },
+      { kind: 'level-line', id: 'cap', label: 'Cap', c: profile.capC },
+    ],
     markers: [
-      ...(dryEndS === undefined
-        ? []
-        : [{ id: 'dry-end', label: 'Dry end', t: dryEndS, tone: 'ink' as const }]),
-      { id: 'drop', label: 'Drop', t: dropS, tone: 'ink' },
+      marker('charge', 'Charge', 0),
+      marker('turning-point', 'TP', turningPoint(profile).tS),
+      marker('dry-end', 'Dry end', dryEnd.tS),
+      marker('first-crack', 'First crack', firstCrack.tS),
+      marker('drop', 'Drop', dropS),
     ],
   };
 }

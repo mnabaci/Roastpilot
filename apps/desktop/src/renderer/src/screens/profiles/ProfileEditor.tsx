@@ -56,6 +56,8 @@ export function ProfileEditor({
   const [shown, setShown] = useState(valid ?? entry.profile);
   if (valid && valid !== shown) setShown(valid);
   const preview = useMemo(() => profilePreview(shown), [shown]);
+  // Bands behind the lines; a new array only when the preview changes, so the chart isn't redrawn.
+  const layers = useMemo(() => [...preview.aids, ...preview.layers], [preview]);
   const totalS = plannedDropS(shown);
   // Targets lead (docs/spec/roast-control.md): dry end is one value with the step that ends there,
   // and a curve profile's points follow the targets.
@@ -122,7 +124,7 @@ export function ProfileEditor({
       <RoastChart
         title="Preview"
         height={200}
-        layers={preview.layers}
+        layers={layers}
         markers={preview.markers}
         drag={curveDrag}
         temperatureUnit={draft.unit}
