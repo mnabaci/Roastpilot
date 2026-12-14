@@ -33,7 +33,8 @@ export function ReadValue({
   const id = useId();
   return (
     <div className={cn('flex min-w-0 flex-col', hideLabel ? 'gap-1.5' : 'gap-0.5', className)}>
-      <span className="flex min-w-0 items-center gap-1">
+      {/* A hidden label takes no room: no row of its own, so no gap over the field. */}
+      <span className={cn('flex min-w-0 items-center gap-1', hideLabel && 'contents')}>
         <span id={id} className={hideLabel ? 'sr-only' : 'truncate text-label text-ink-muted'}>
           {label}
         </span>
