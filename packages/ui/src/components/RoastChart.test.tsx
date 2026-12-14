@@ -181,6 +181,33 @@ describe('RoastChart', () => {
     ).toEqual(['Heater45%· compared50%', 'Compared drum100%']);
   });
 
+  describe("a ghost's moments (ticks)", () => {
+    const ticks = [
+      { id: 'charge', label: 'Charge', t: 0, tone: 'ink' as const },
+      { id: 'ghost-first-crack', label: 'Ghost FC', t: 564, tone: 'ghost' as const },
+    ];
+    const hoverAt = (t: number) => {
+      act(() => {
+        // One px is one second here: a tick within 8 s is under the pointer.
+        for (const hook of created[0]?.opts.hooks.setCursor ?? [])
+          hook({ cursor: { left: t }, posToVal: (px: number) => px });
+      });
+    };
+
+    it('names a tick in the hover readout when the pointer is near it, and not elsewhere', () => {
+      draw(<RoastChart title="Roast curve" layers={[bt([[0, 180]])]} markers={ticks} />);
+      hoverAt(560);
+      expect(screen.getByText('Ghost FC · 9:24')).toBeInTheDocument();
+      hoverAt(500);
+      expect(screen.queryByText(/Ghost FC/)).toBeNull();
+    });
+
+    it("tells screen readers about the ticks in the chart's description", () => {
+      draw(<RoastChart title="Roast curve" layers={[bt([[0, 180]])]} markers={ticks} />);
+      expect(screen.getByRole('img', { name: /Ghost FC 9:24$/ })).toBeInTheDocument();
+    });
+  });
+
   describe('a live roast (showLatest)', () => {
     const hover = (left: number, t: number) => {
       act(() => {
@@ -238,6 +265,35 @@ describe('RoastChart', () => {
       );
       expect(screen.getByRole('list', { name: 'Outputs legend' })).toHaveTextContent('Heater40%');
       expect(screen.queryByText('0:30')).not.toBeInTheDocument();
+    });
+
+    it("puts the ghost's value after today's line, and leaves it out where it has none", () => {
+      const ghostOf: LineLayer = { ...ghost, compareOf: 'bt', compareLabel: 'ghost' };
+      const ghostRor: LineLayer = {
+        ...ror,
+        id: 'ghost-ror',
+        label: 'Ghost RoR',
+        tone: 'ghost',
+        compareOf: 'ror',
+        compareLabel: 'ghost',
+        points: [{ t: 0, v: 12 }],
+      };
+      draw(
+        <RoastChart
+          title="Roast curve"
+          layers={[ghostOf, ghostRor, ...live.filter((l) => l.id !== 'ghost')]}
+          showLatest
+        />,
+      );
+      const legend = screen.getByRole('list', { name: 'Legend' });
+      // Now (0:30) the ghost's RoR has ended: no "· ghost –", just today's value.
+      expect(
+        within(legend)
+          .getAllByRole('listitem')
+          .map((li) => li.textContent),
+      ).toEqual(['Plan–', 'Temperature184.0 °C· ghost170.0 °C', 'RoR7.4 °C/min']);
+      hover(120, 12);
+      expect(legend).toHaveTextContent('Temperature180.0 °C· ghost170.0 °CRoR–· ghost12.0 °C/min');
     });
 
     it('hovering still shows the hovered time and its values; leaving goes back to the latest', () => {
@@ -767,16 +823,38 @@ describe('RoastChart', () => {
           title="Roast curve"
           layers={[roasting]}
           markers={[
-            { id: 'ghost-first-crack', label: 'Ghost FC', t: 900, tone: 'ghost' },
-            { id: 'ghost-drop', label: 'Ghost drop', t: 990, tone: 'ghost' },
+            { id: 'first-crack', label: 'First crack', t: 900, tone: 'ink' },
+            { id: 'drop', label: 'Drop', t: 990, tone: 'ink' },
           ]}
         />,
       );
       const texts = runHooks(created[0], 'draw').filter((c) => c.name === 'fillText');
       expect(texts.map((c) => c.args)).toEqual([
-        ['Ghost FC', 908, 16],
-        ['Ghost drop', 942, 34],
+        ['First crack', 908, 16],
+        ['Drop', 942, 34],
       ]);
+    });
+
+    it("draws a ghost's moment as a short tick at the top, with no label or line through the plot", () => {
+      draw(
+        <RoastChart
+          title="Roast curve"
+          layers={[roasting]}
+          markers={[
+            { id: 'first-crack', label: 'First crack', t: 400, tone: 'ink' },
+            { id: 'ghost-first-crack', label: 'Ghost FC', t: 500, tone: 'ghost' },
+          ]}
+        />,
+      );
+      const calls = runHooks(created[0], 'draw');
+      expect(calls.filter((c) => c.name === 'fillText').map((c) => c.args[0])).toEqual([
+        'First crack',
+      ]);
+      const lines = calls.filter((c) => c.name === 'lineTo').map((c) => c.args);
+      // First crack's line runs the plot's height; the ghost's tick only 10px down from the top.
+      expect(lines).toContainEqual([400, 300]);
+      expect(lines).toContainEqual([500, 10]);
+      expect(lines).not.toContainEqual([500, 300]);
     });
 
     it("moves Drop's label down a row when the current-point dot would sit on it (issue #92)", () => {

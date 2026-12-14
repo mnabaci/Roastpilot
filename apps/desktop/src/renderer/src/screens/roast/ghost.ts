@@ -23,7 +23,19 @@ export function ghostChart(
     // Charge to drop: its cooling is no comparison, and would pull the fitted floor down.
     const dropS = detail.dropTimeS ?? Infinity;
     const points = layer.points.filter((p) => p.t >= 0 && p.t <= dropS);
-    return [{ ...layer, id: `ghost-${id}`, label, tone: 'ghost', width, points }];
+    // Its value follows today's line in the legend ("Temperature 172.2 °C · ghost 172.0 °C").
+    return [
+      {
+        ...layer,
+        id: `ghost-${id}`,
+        label,
+        tone: 'ghost',
+        width,
+        points,
+        compareOf: id,
+        compareLabel: 'ghost',
+      },
+    ];
   };
   return {
     layers: [...fade('bt', 'Ghost', 2), ...fade('ror', 'Ghost RoR', 1.5)],

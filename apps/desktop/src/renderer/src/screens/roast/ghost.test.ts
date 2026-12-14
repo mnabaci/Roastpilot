@@ -28,6 +28,14 @@ describe('ghostChart', () => {
     expect(layers.every((l) => l.points.every((p) => p.t >= 0))).toBe(true);
   });
 
+  it("follows today's lines in the legend, as the ghost's", () => {
+    const { layers } = ghostChart(DETAIL, 0);
+    expect(layers.map((l) => [l.compareOf, l.compareLabel])).toEqual([
+      ['bt', 'ghost'],
+      ['ror', 'ghost'],
+    ]);
+  });
+
   it("ends at the ghost's drop: its cooling is no comparison", () => {
     const { layers } = ghostChart({ ...DETAIL, dropTimeS: 500 }, 0);
     expect(layers.every((l) => l.points.every((p) => p.t <= 500))).toBe(true);

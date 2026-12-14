@@ -15,6 +15,7 @@ import {
 import { attachDrag, drawDragHandles, type ChartDrag, type TimeRange } from './drag-handles';
 import { drawMarkers, markerLabelBoxes, markerLineBoxes } from './draw-markers';
 import { drawLatestDot, latestDotClearance } from './latest-dot';
+import { drawTicks } from './marker-ticks';
 import { hoverCursor } from './hover-cursor';
 import {
   axisFactory,
@@ -45,8 +46,8 @@ interface CommonInput {
   colors: ChartColors;
   /** Whether the chart has a RoR axis on the right; the strip keeps the same gutter. */
   rightAxis: boolean;
-  /** The time under the pointer, or undefined when it leaves the plot. */
-  onHover: (t: number | undefined) => void;
+  /** The time under the pointer, or undefined when it leaves the plot, and a tick's reach in s. */
+  onHover: (t: number | undefined, slackS: number) => void;
   /** Changes the time range that fits the data, read at draw time. */
   adjustTimeRange?: (fitted: TimeRange) => TimeRange;
 }
@@ -147,6 +148,7 @@ export function buildChartOptions({
           const labels = markerLabelBoxes(u, shown, colors, keepClear);
           drawBandLabels(u, aids(), { labels, lines: markerLineBoxes(u, shown) }, colors);
           drawMarkers(u, shown, colors, { labels: true, keepClear });
+          drawTicks(u, shown, colors);
           drawProjections(u, aids(), colors);
           drawLevelLines(u, aids(), colors, unit);
           drawNowLines(u, aids(), colors, labels);

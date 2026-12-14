@@ -69,7 +69,10 @@ function LegendValue({
   );
 }
 
-/** ` · compared 50%` after a layer's value, when another roast's line is drawn with it. */
+/**
+ * ` · compared 50%` (or the layer's own word: ` · ghost 172.0 °C`) after a layer's value, when
+ * another roast's line is drawn with it; nothing where that line has no value then.
+ */
 function ComparedValue({
   layer,
   valueOf,
@@ -79,11 +82,12 @@ function ComparedValue({
   valueOf: (layer: LineLayer) => number | undefined;
   unit: TemperatureUnit;
 }) {
-  if (!layer) return null;
+  const value = layer ? valueOf(layer) : undefined;
+  if (!layer || value === undefined) return null;
   return (
     <>
-      <span>· compared</span>
-      <LegendValue layer={layer} value={valueOf(layer)} unit={unit} />
+      <span>· {layer.compareLabel ?? 'compared'}</span>
+      <LegendValue layer={layer} value={value} unit={unit} />
     </>
   );
 }

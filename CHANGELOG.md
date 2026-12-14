@@ -16,6 +16,10 @@ a roast: minor for a new roasting capability, patch for everything else
   list as on the bean page.
 - **Plan and ghost side by side:** the temperature card compares with both the plan and a ghost you
   picked, each marked like its line on the chart, instead of switching from one to the other.
+- **A calmer chart with a ghost:** the ghost's temperature and RoR follow today's in the legend
+  ("Temperature 172.2 °C · ghost 172.0 °C") instead of entries of their own, and its dry end, first
+  crack and drop are small ticks at the top of the chart, named when you point at them, so they no
+  longer crowd the roast's own labels.
 
 ### Fixed
 
