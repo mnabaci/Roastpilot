@@ -2,17 +2,19 @@ import { formatPlainTemp } from '@roastpilot/shared';
 import { useTemperatureUnit } from '../../features/use-temperature-unit';
 import { activeRoaster } from '../../stores/roasters-store';
 import { useAuto, useRoast, useRoasters } from '../../stores/use-stores';
-import { planLine, rorAimLine } from './plan-lines';
+import { planDeltaC, rorAimLine } from './plan-lines';
+import { planComparison, type TempComparison } from './temp-comparisons';
 import { useActiveProfile, useRunningPlan } from './use-active-profile';
 
 /**
- * In Auto: the charge temperature in preheat; mid-roast, how far BT is from the plan, and the RoR
- * the phase aims for, for the big numbers (docs/spec/ui.md, Big numbers). Nothing in a manual roast.
+ * In Auto: the charge temperature in preheat; mid-roast, how far BT is from the plan (a dash
+ * before its turning point), and the RoR the phase aims for, for the big numbers (docs/spec/ui.md,
+ * Big numbers). Nothing in a manual roast.
  */
 export function usePlanLines(
   bt: number | undefined,
   elapsedS: number | undefined,
-): { temp?: string; ror?: string } {
+): { temp?: string; ror?: string; plan?: TempComparison } {
   const auto = useAuto((s) => s.status);
   const unit = useTemperatureUnit();
   const roast = useRoast((s) => s.roast);
@@ -24,10 +26,13 @@ export function usePlanLines(
   if (auto.enabled && roast.phase === 'preheat' && profile)
     return { temp: `Charge at ${formatPlainTemp(profile.chargeC, unit)}` };
   if (!auto.enabled || !roasting) return {};
-  const temp =
-    plan && bt !== undefined && elapsedS !== undefined
-      ? planLine(plan, elapsedS, bt, unit)
-      : undefined;
+  // A dash until the plan's turning point, or with no reading: the item keeps its place.
+  const planned = plan
+    ? planComparison(
+        bt === undefined || elapsedS === undefined ? undefined : planDeltaC(plan, elapsedS, bt),
+        unit,
+      )
+    : undefined;
   // A stopped Auto aims for nothing.
   const ror =
     profile && auto.stopReason === null
@@ -40,5 +45,5 @@ export function usePlanLines(
           unit,
         })
       : undefined;
-  return { ...(temp ? { temp } : {}), ...(ror ? { ror } : {}) };
+  return { ...(planned ? { plan: planned } : {}), ...(ror ? { ror } : {}) };
 }

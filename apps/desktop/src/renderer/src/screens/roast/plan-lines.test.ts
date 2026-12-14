@@ -1,6 +1,6 @@
 import { CURVE_FOLLOW_DEFAULTS, type AutoProfile } from '@roastpilot/shared';
 import { describe, expect, it } from 'vitest';
-import { planLine, rorAimLine } from './plan-lines';
+import { planDeltaC, rorAimLine } from './plan-lines';
 
 const PLAN = [
   { tS: 0, c: 180 },
@@ -9,20 +9,14 @@ const PLAN = [
   { tS: 600, c: 190 },
 ];
 
-describe('planLine', () => {
-  it('says how far BT is from the plan, rounded', () => {
-    expect(planLine(PLAN, 300, 146.4, 'c')).toBe('−4 °C vs plan');
-    expect(planLine(PLAN, 300, 153.2, 'c')).toBe('+3 °C vs plan');
-    expect(planLine(PLAN, 300, 150.3, 'c')).toBe('On plan');
-  });
-
-  it('says it in °F as a difference, never + 32', () => {
-    expect(planLine(PLAN, 300, 146, 'f')).toBe('−7 °F vs plan');
-    expect(planLine(PLAN, 300, 150.2, 'f')).toBe('On plan');
+describe('planDeltaC', () => {
+  it('says how far BT is from the plan, °C', () => {
+    expect(planDeltaC(PLAN, 300, 146.4)).toBeCloseTo(-3.6);
+    expect(planDeltaC(PLAN, 300, 153.2)).toBeCloseTo(3.2);
   });
 
   it('says nothing before the turning point', () => {
-    expect(planLine(PLAN, 30, 120, 'c')).toBeUndefined();
+    expect(planDeltaC(PLAN, 30, 120)).toBeUndefined();
   });
 });
 

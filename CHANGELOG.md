@@ -14,6 +14,8 @@ a roast: minor for a new roasting capability, patch for everything else
 - **A clearer profile suggestion on the Roast screen:** it no longer offers the default profile as
   a suggestion; a bean with no starred roast says how to get one, and the bean's hints are a short
   list as on the bean page.
+- **Plan and ghost side by side:** the temperature card compares with both the plan and a ghost you
+  picked, each marked like its line on the chart, instead of switching from one to the other.
 
 ### Fixed
 

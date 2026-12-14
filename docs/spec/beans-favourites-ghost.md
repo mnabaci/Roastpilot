@@ -149,6 +149,6 @@ Worked out in `core` from the ticked tags and this roast's measured values and f
 - **Default:** the bean's best favourite, else the profile's most recent favourite, else none.
 - **Change or hide** it before or during the roast.
 - **Drawn:** ghost temperature and RoR as faded lines, plus faded dry-end, FC and drop markers.
-- **Delta readout:** "+3 °C vs ghost" and "0:12 ahead / behind" (when the ghost reached today's temperature).
+- **Delta readout:** under the temperature, beside the plan's in Auto, never replaced by it: "Ghost +3 °C · +0:12", the time ahead (+) or behind (−) when the ghost reached today's temperature (docs/spec/ui.md, Big numbers).
 - Reference only: it never steers the controller, which follows the profile.
 - A favourite whose profile is gone, or that ran on Manual, can still be a ghost; suggestions skip it.

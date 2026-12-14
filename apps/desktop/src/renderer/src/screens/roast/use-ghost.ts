@@ -4,11 +4,12 @@ import { useMemo } from 'react';
 import { useTemperatureUnit } from '../../features/use-temperature-unit';
 import { useBeans } from '../../stores/use-stores';
 import { useSavedRoast } from '../history/use-saved-roast';
-import { formatGhostDelta, ghostChart, ghostDelta } from './ghost';
+import { ghostChart, ghostDelta } from './ghost';
+import { ghostComparison, type TempComparison } from './temp-comparisons';
 
 /**
  * The ghost picked in the setup: its faded layers once charged (before it, the chart's clock is
- * the preheat's), while roasting how today compares with it ("+3 °C vs ghost · 0:12 ahead"), and
+ * the preheat's), while roasting how today compares with it ("+3 °C · +0:12"), and
  * when it turned and dropped.
  */
 export function useGhost(
@@ -21,7 +22,8 @@ export function useGhost(
 ): {
   layers: LineLayer[];
   markers: ChartMarker[];
-  line?: string;
+  /** How today compares with it, for the temperature card. */
+  comparison?: TempComparison;
   dropS?: number;
   tpC?: number;
   /** A ghost is picked but not read yet: its drop and turning point are unknown, not none. */
@@ -48,7 +50,7 @@ export function useGhost(
   return {
     ...chart,
     loading: ghost.status === 'loading',
-    ...(delta ? { line: formatGhostDelta(delta, unit) } : {}),
+    ...(delta ? { comparison: ghostComparison(delta, unit) } : {}),
     ...(dropS === undefined ? {} : { dropS }),
     ...(tpC === undefined ? {} : { tpC }),
   };

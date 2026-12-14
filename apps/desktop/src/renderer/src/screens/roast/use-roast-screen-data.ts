@@ -45,6 +45,7 @@ export function useRoastScreenData() {
     () => [...ghost.markers, ...chart.markers],
     [ghost.markers, chart.markers],
   );
+  const comparisons = [planLines.plan, ghost.comparison].filter((c) => c !== undefined);
   return {
     roast,
     heaterPct: readings.at(-1)?.values.heater,
@@ -55,8 +56,10 @@ export function useRoastScreenData() {
     shown,
     tempName: temp.name,
     etShort,
-    // In Auto the plan is what's followed, so it takes the ghost's place.
-    tempLine: planLines.temp ?? ghost.line,
+    // In Auto preheat, what it charges at.
+    tempLine: planLines.temp,
+    // Mid-roast, the plan (in Auto) and a ghost you picked, side by side: never one for the other.
+    comparisons,
     rorLine: planLines.ror,
     layers,
     markers,

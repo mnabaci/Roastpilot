@@ -52,6 +52,6 @@ Drawn faint, so they never compete with the curves; none has a legend entry or a
 
 ## Rules
 
-- Legend above the chart, always, listing every line (strip lines too; aids are not listed). Axis labels `label` in `ink-muted`; time in minutes.
+- Legend above the chart, always, listing every line (strip lines too; aids are not listed), each name after a LineSwatch of its line. Axis labels `label` in `ink-muted`; time in minutes.
 - Each layer is a pluggable ChartLayer: a line, or an aid (`now-line`, `projection`, `phase-bands`, `time-span`, `level-line`); a roaster with extra probes adds layers, not chart code. A line on the `output` axis goes to the strip.
 - Built with uPlot in the app; this preview is static SVG. Tests swap the drawing for a fake through `PlotEngineProvider` (jsdom has no canvas), never by mocking modules.

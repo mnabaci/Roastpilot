@@ -8,6 +8,7 @@ export type { CoachChange as CoachCardChange } from './components/CoachChanges';
 export { OutputControl } from './components/OutputControl';
 export { PhaseStepper } from './components/PhaseStepper';
 export { StatCard } from './components/StatCard';
+export { LineSwatch } from './components/LineSwatch';
 export { StockChart } from './components/StockChart';
 export { RoastChart } from './components/RoastChart';
 export {

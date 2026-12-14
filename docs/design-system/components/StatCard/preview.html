@@ -1,4 +1,4 @@
-<!-- @dsCard group="Data" height=330 subtitle="Temperature with ET, RoR, development; compact tiles in a card" -->
+<!-- @dsCard group="Data" height=350 subtitle="Temperature with ET and its plan and ghost comparisons, RoR, development; compact tiles in a card" -->
 <!-- Opened as a file: the token variables from the repo. Served by the design system page, which supplies them. -->
 <link rel="stylesheet" href="../../../../packages/ui/src/styles/tokens.css" />
 <link
@@ -82,7 +82,19 @@
           >198.4</span
         ><span class="heading muted">°C</span>
       </div>
-      <div class="label muted">Target 196 °C</div>
+      <div
+        class="label muted"
+        style="display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 2px"
+      >
+        <span style="display: flex; align-items: center; gap: 6px; white-space: nowrap"
+          ><span style="width: 18px; border-top: 2px dashed var(--target)"></span>Plan
+          <span class="num" style="color: var(--ink); font-weight: 600">+1 °C</span></span
+        >
+        <span style="display: flex; align-items: center; gap: 6px; white-space: nowrap"
+          ><span style="width: 18px; height: 2px; background: var(--ghost)"></span>Ghost
+          <span class="num" style="color: var(--ink); font-weight: 600">+3 °C · +0:41</span></span
+        >
+      </div>
     </div>
     <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
       <div class="label muted">Rate of rise</div>

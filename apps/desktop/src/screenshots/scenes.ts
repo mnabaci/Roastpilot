@@ -34,7 +34,7 @@ export const SCENES: readonly Scene[] = [
     moment: 'auto',
     screen: 'roast',
     prepare: async () => {
-      await page.findByText(/vs ghost|vs plan/);
+      await page.findByText(/(above|below|Level with) ghost/);
     },
   },
   {

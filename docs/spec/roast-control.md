@@ -56,7 +56,7 @@ Each phase:
 - Curve points, from roast 7 (2026-11-04) with its start where Auto roasts 15–17 turned: 0:00 180 °C, 1:15 87 °C (turning point), 3:05 110 °C, 5:05 150 °C, 6:19 165 °C, 7:57 180 °C, 9:18 190 °C, 11:03 197 °C.
 - Drum at 100% throughout to agitate the beans.
 - A step profile's dashed curve comes from its steps: charge, the turning point, each step's end at its planned time, then the drop temperature (the BT cap − 3 °C) at the planned drop.
-- Every planned curve, curve or step, is one smooth monotone curve through its points: exact at each point, flat at the turning point, the same on the chart, in "vs plan" and in what Auto aims for.
+- Every planned curve, curve or step, is one smooth monotone curve through its points: exact at each point, flat at the turning point, the same on the chart, in the temperature card's plan comparison and in what Auto aims for.
 - **From Auto roasts 15–17 (2026-11-08):** each heat estimate is where the PID settled, so a step starts with no correction to make; Heat on got 4:20, as at 4:05 RoR sat at the top of its range and dry end came 5:18–5:31. The last step is "To first crack", not "Development": it starts at 180 °C, and the roast's own Development phase starts at first crack.
 - These numbers come from roasts 6 and 7 and stay marked "needs calibration" until tuned on real roasts: first crack came at 191–193 °C and both roasts dropped near 197 °C.
 - **The soak is part of each profile:** Off, 0:30, 0:45, 1:00, 1:15, 1:30 or 2:00 (both Light profiles: 1:00). Off leaves it out: the first step starts at charge with its own heat. Roasts 6 and 7 turned the heater on at about 1:06 and 0:54.

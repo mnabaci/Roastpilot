@@ -1,11 +1,4 @@
-import {
-  diffToUnit,
-  tempSymbol,
-  type RoastDetail,
-  type RoastSummary,
-  type SavedSample,
-  type TemperatureUnit,
-} from '@roastpilot/shared';
+import type { RoastDetail, RoastSummary, SavedSample } from '@roastpilot/shared';
 import { formatClock, type LineLayer, type ChartMarker } from '@roastpilot/ui';
 import { roastTitle } from '../history/history-format';
 import { savedAsLive } from '../history/saved-roast-chart';
@@ -89,16 +82,6 @@ export function ghostDelta(
     deltaC: bt - between(first, second, elapsedS),
     aheadS: reachedS === undefined ? undefined : reachedS - elapsedS,
   };
-}
-
-/** `+3 °C vs ghost · 0:12 ahead`; in °F a difference, so +3 °C is +5 °F, never +37. */
-export function formatGhostDelta({ deltaC, aheadS }: GhostDelta, unit: TemperatureUnit): string {
-  const rounded = Math.round(diffToUnit(deltaC, unit)) || 0;
-  const temp = `${rounded > 0 ? '+' : ''}${String(rounded)} ${tempSymbol(unit)} vs ghost`;
-  if (aheadS === undefined) return temp;
-  const seconds = Math.round(aheadS);
-  if (seconds === 0) return `${temp} · level`;
-  return `${temp} · ${formatClock(Math.abs(seconds))} ${seconds > 0 ? 'ahead' : 'behind'}`;
 }
 
 /** What helps you pick a ghost: its bean, stars and first crack ("Ethiopia Guji · ★★★★★ · FC 9:12"). */

@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, err, READY_ROAST } from '@roastpilot/shared';
+import { DEFAULT_SETTINGS, err, ok, READY_ROAST } from '@roastpilot/shared';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PlotEngineProvider, type PlotEngine } from '@roastpilot/ui';
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { addReading } from '../../stores/roast-store';
 import { CONNECTED, fakeApi, renderApp } from '../../test/render-app';
+import { reportRoast } from '../../test/report-roast';
 import { auto, connected, onConnect, reading, roast } from '../../test/roast-screen';
 import { RoastScreen } from './RoastScreen';
 
@@ -709,7 +710,7 @@ describe('RoastScreen', () => {
         roast: { ...roast('roasting'), chargedAtMs: 0 },
         readings: [reading({ bt: 120 }, 450_000)],
       });
-      expect(screen.getByText(/^−\d+ °C vs plan$/)).toBeInTheDocument();
+      expect(screen.getByText(/^\d+ °C below plan$/)).toBeInTheDocument();
       // No first-crack tap yet: never below the stall guard's 5.
       expect(screen.getByText('Aim 5–7')).toBeInTheDocument();
     });
@@ -720,8 +721,32 @@ describe('RoastScreen', () => {
         roast: { ...roast('roasting'), chargedAtMs: 0 },
         readings: [reading({ bt: 120 }, 450_000)],
       });
-      expect(screen.queryByText(/vs plan/)).toBeNull();
+      expect(screen.queryByText(/plan/i)).toBeNull();
       expect(screen.queryByText(/^Aim /)).toBeNull();
+    });
+
+    it("a picked ghost stays beside the plan before and after the plan's turning point", async () => {
+      const api = fakeApi({ getRoast: vi.fn(() => Promise.resolve(ok(reportRoast(480, 600)))) });
+      const { stores } = renderApp(
+        <RoastScreen onConnect={onConnect} />,
+        {
+          ...auto('roasting', { phaseName: 'Drying' }),
+          roast: { ...roast('roasting'), chargedAtMs: 0 },
+          readings: [reading({ bt: 150 }, 30_000)],
+          setup: { beanId: null, batchG: 350, ghostRoastId: 1 },
+        },
+        api,
+      );
+      const temperature = within(screen.getByRole('region', { name: 'Temperature' }));
+      // Before the plan's turning point: the plan keeps its place with a dash, the ghost shows.
+      expect(await temperature.findByText(/above ghost/)).toBeInTheDocument();
+      expect(temperature.getByText('Plan: compared from its turning point')).toBeInTheDocument();
+      act(() => {
+        stores.roast.setState((s) => addReading(s, reading({ bt: 180 }, 450_000)));
+      });
+      // After it: both, side by side; the ghost is not replaced by the plan.
+      expect(await temperature.findByText(/^\d+ °C below plan$/)).toBeInTheDocument();
+      expect(temperature.getByText(/^\d+ °C below ghost, 0:\d\d behind$/)).toBeInTheDocument();
     });
   });
 
