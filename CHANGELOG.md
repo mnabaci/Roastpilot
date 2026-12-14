@@ -7,6 +7,8 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-14
+
 ### Changed
 
 - **Profile targets lead the curve:** a profile's Targets card reads as the roast runs (charge,
@@ -17,6 +19,11 @@ a roast: minor for a new roasting capability, patch for everything else
   first crack and drop; a step profile's dashed curve now ends at its drop, not its cap. Dry end is
   one value with the step that ends there. Curve points fold away into Fine-tune curve, where the
   target points are locked and named.
+
+### Fixed
+
+- **Fields in tables line up again:** a profile's steps and other tables had their boxes sitting
+  a little lower than the text beside them since 0.4.0.
 
 ## [0.4.0] - 2026-11-22
 
