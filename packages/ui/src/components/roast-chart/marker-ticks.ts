@@ -5,7 +5,7 @@ import type { ChartMarker } from './chart-layer';
 import { plotPixelRatio } from './pixel-ratio';
 
 /** How tall a tick stands down from the plot's top edge, and how wide it is, in CSS px. */
-const TICK_HEIGHT = 10;
+const TICK_HEIGHT = 12;
 const TICK_WIDTH = 3;
 /** How near, in CSS px, the pointer must be to a tick for the hover readout to name it. */
 export const TICK_HOVER_PX = 8;
@@ -33,7 +33,10 @@ export function describeTicks(markers: readonly ChartMarker[]): string {
     .join(', ');
 }
 
-/** Short solid ticks hanging from the plot's top edge, in each marker's colour, without labels. */
+/**
+ * Short solid ticks hanging from the plot's top edge, without labels, in the axis text's colour:
+ * the ghost's own grey is too faint to find at a glance mid-roast.
+ */
 export function drawTicks(u: uPlot, markers: readonly ChartMarker[], colors: ChartColors): void {
   const ticks = markers.filter(isTick);
   if (ticks.length === 0) return;
@@ -45,7 +48,7 @@ export function drawTicks(u: uPlot, markers: readonly ChartMarker[], colors: Cha
   for (const marker of ticks) {
     const x = u.valToPos(marker.t, 'x', true);
     if (x < bbox.left || x > bbox.left + bbox.width) continue;
-    ctx.strokeStyle = colors.tone[marker.tone];
+    ctx.strokeStyle = colors.axis;
     ctx.beginPath();
     ctx.moveTo(x, bbox.top);
     ctx.lineTo(x, bbox.top + TICK_HEIGHT * ratio);
