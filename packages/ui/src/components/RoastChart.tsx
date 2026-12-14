@@ -110,6 +110,15 @@ export function RoastChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dragsEnded only asks for fresh arrays
     [layers, markers, unit, dragsEnded],
   );
+  // The strip's legend names heater and fan first, however its lines are layered: a grey line
+  // (the drum) is drawn behind them but listed after them.
+  const stripLegend = useMemo(
+    () => [
+      ...strip.filter((l) => l.tone !== 'neutral'),
+      ...strip.filter((l) => l.tone === 'neutral'),
+    ],
+    [strip],
+  );
   const latestDotLayer = main.findIndex((l) => l.tone === 'heat' && l.axis === 'temperature');
   // Now: the live temperature's last reading, so every value shown is from the same moment.
   const nowT = showLatest ? main[latestDotLayer]?.points.at(-1)?.t : undefined;
@@ -217,7 +226,7 @@ export function RoastChart({
         <>
           <Legend
             label="Outputs legend"
-            layers={strip}
+            layers={stripLegend}
             valueOf={legendValue}
             unit={unit}
             className="mt-1 self-end"

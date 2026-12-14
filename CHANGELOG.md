@@ -21,6 +21,8 @@ a roast: minor for a new roasting capability, patch for everything else
 - **Shorter development no longer steepens the end:** changing Development now moves Drop with it
   so the roast's rise after first crack stays the same, and the Targets card warns when a plan would
   raise RoR after first crack.
+- **The heater shows at 100 % again:** under the roast curve, the drum's grey line at 100 % hid the
+  heater's when both were full; the drum is now drawn behind.
 
 ## [0.4.1] - 2026-12-14
 

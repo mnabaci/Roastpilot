@@ -312,6 +312,35 @@ describe('RoastChart', () => {
     );
   });
 
+  it('lists heater and fan before a grey drum drawn behind them', () => {
+    const out = (id: string, label: string, tone: LineLayer['tone']): LineLayer => ({
+      id,
+      label,
+      axis: 'output',
+      tone,
+      width: 2,
+      step: true,
+      points: [{ t: 0, v: 100 }],
+    });
+    draw(
+      <RoastChart
+        title="Roast curve"
+        layers={[
+          bt([[0, 180]]),
+          out('drum', 'Drum', 'neutral'),
+          out('heater', 'Heater', 'heat'),
+          out('fan', 'Fan', 'air'),
+        ]}
+      />,
+    );
+    const legend = screen.getByRole('list', { name: 'Outputs legend' });
+    expect(
+      within(legend)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Heater', 'Fan', 'Drum']);
+  });
+
   it('shows a control beside its title', () => {
     draw(
       <RoastChart
