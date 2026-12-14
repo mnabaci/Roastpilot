@@ -7,6 +7,12 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+### Changed
+
+- **A clearer profile suggestion on the Roast screen:** it no longer offers the default profile as
+  a suggestion; a bean with no starred roast says how to get one, and the bean's hints are a short
+  list as on the bean page.
+
 ### Fixed
 
 - **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in

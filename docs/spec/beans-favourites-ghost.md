@@ -41,15 +41,16 @@ Before preheat, with Auto on, the app picks in this order, among the active roas
 3. Then: best favourite of any bean with the same decaf or not.
 4. Otherwise: the roaster's first built-in (Light · Steps), until Medium ships.
 
-| Picked by               | Reason shown                                          |
-| ----------------------- | ----------------------------------------------------- |
-| The bean's own profile  | This bean's own profile                               |
-| 1. Same bean            | Your best starred roast of this bean                  |
-| 2. Most similar bean    | From a similar bean: Guji Natural (that bean's name)  |
-| 3. Any bean, same decaf | Your best starred roast of another bean               |
-| 4. Fallback             | The default · star a roast of this bean to improve it |
+| Picked by               | Reason shown                                         |
+| ----------------------- | ---------------------------------------------------- |
+| The bean's own profile  | This bean's own profile                              |
+| 1. Same bean            | Your best starred roast of this bean                 |
+| 2. Most similar bean    | From a similar bean: Guji Natural (that bean's name) |
+| 3. Any bean, same decaf | Your best starred roast of another bean              |
+| 4. Fallback             | Not offered: a line on how to get a suggestion       |
 
-- On the Roast screen's setup card it is a labelled row under Batch: "Suggested profile" (label), the profile's name, "Use this profile" (secondary, 44 px) at its right, and the reason on its own muted line. The row is hidden while the suggested profile is already the one picked.
+- On the Roast screen's setup card it is a small bordered card under Batch: "Suggested" (label), the profile's name with "Use" (secondary, 44 px, read as "Use Light · Steps") at its right, and the reason on its own muted line. The card is hidden while the suggested profile is already the one picked.
+- The fallback is only the roaster's default, so it is not offered as advice: no card and no button. Instead the first of the bean's hints is a line with a star, "Star a roast of Yirgacheffe you liked, and its profile is suggested here" (the bean's name).
 
 ## A profile for a bean
 
