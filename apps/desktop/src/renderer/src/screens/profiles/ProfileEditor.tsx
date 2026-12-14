@@ -7,6 +7,7 @@ import { PAGE_WIDTH } from '../../lib/page-width';
 import { useSettings } from '../../stores/use-stores';
 import { useProfileLocked } from '../roast/use-active-profile';
 import { CurvePointsTable } from './CurvePointsTable';
+import { keepDevelopmentRise, rorRiseLine } from './development-draft';
 import { movePoint } from './draft-edits';
 import { ProfileHeader } from './ProfileHeader';
 import { isStepProfile, stepName, type DraftErrors, type ProfileDraft } from './profile-draft';
@@ -60,11 +61,12 @@ export function ProfileEditor({
   const layers = useMemo(() => [...preview.aids, ...preview.layers], [preview]);
   const totalS = plannedDropS(shown);
   // Targets lead (docs/spec/roast-control.md): dry end is one value with the step that ends there,
-  // and a curve profile's points follow the targets.
+  // Drop moves with Development so its RoR is kept, and a curve profile's points follow the targets.
   const edit = (next: ProfileDraft) => {
-    const linked = linkDryEnd(draft, next);
+    const linked = keepDevelopmentRise(draft, linkDryEnd(draft, next), steps);
     change(steps ? linked : settleTargets(linked, entry.profile, limit));
   };
+  const rorRise = useMemo(() => rorRiseLine(shown, draft.unit), [shown, draft.unit]);
   const targetPoints = targetPointIndexes(draft);
   // Only hand-set points drag: dry end, first crack and drop move with the Targets card.
   const handSet = draft.points.flatMap((_, i) => (targetPoints.has(i) ? [] : [i]));
@@ -124,6 +126,7 @@ export function ProfileEditor({
           steps={steps}
           totalS={totalS}
           devS={shown.devTimeS}
+          rorRise={rorRise}
           readOnly={readOnly}
           onChange={(part) => {
             edit({ ...draft, ...part });

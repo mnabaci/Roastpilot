@@ -12,6 +12,9 @@ a roast: minor for a new roasting capability, patch for everything else
 - **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in
   the middle of a roast, which paused the app long enough to trip the lost-connection safety stop.
   Roastpilot now asks when it opens, and AI helpers wait until the roast ends.
+- **Shorter development no longer steepens the end:** changing Development now moves Drop with it
+  so the roast's rise after first crack stays the same, and the Targets card warns when a plan would
+  raise RoR after first crack.
 
 ## [0.4.1] - 2026-12-14
 

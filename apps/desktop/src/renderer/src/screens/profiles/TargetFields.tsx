@@ -1,4 +1,5 @@
 import { tempSymbol } from '@roastpilot/shared';
+import { TriangleAlert } from 'lucide-react';
 import { cn, formatClock, formatNumber, NumberField } from '@roastpilot/ui';
 import { useId, type ReactNode } from 'react';
 import type { DraftErrors, ProfileDraft } from './profile-draft';
@@ -76,7 +77,8 @@ function FixedTime({ label, text }: { label: string; text: string }) {
  * A profile's targets (docs/spec/ui.md, Profiles screen), as the roast runs: Charge, Dry end, First
  * crack (a curve profile's), Development, Drop, then the batch it was tuned for. A milestone shows
  * its time large and its temperature under it; Drop's time is the Total, first crack +
- * development. In Edit the same columns hold the fields, time above temperature.
+ * development. In Edit the same columns hold the fields, time above temperature. Under them, a
+ * plan that raises RoR after first crack says so; Save still works.
  */
 export function TargetFields({
   draft,
@@ -84,6 +86,7 @@ export function TargetFields({
   steps,
   totalS,
   devS,
+  rorRise,
   readOnly,
   onChange,
 }: {
@@ -94,6 +97,8 @@ export function TargetFields({
   totalS: number | undefined;
   /** Its development, for its share of the roast. */
   devS: number | undefined;
+  /** The line saying the plan raises RoR after first crack (development-draft.ts), if it does. */
+  rorRise: string | undefined;
   readOnly: boolean;
   onChange: (part: Partial<ProfileDraft>) => void;
 }) {
@@ -214,6 +219,12 @@ export function TargetFields({
           field('batchG', 'Tuned for', 'g', 'Batch size')
         )}
       </Milestone>
+      {rorRise === undefined ? null : (
+        <p className="col-span-full flex items-center gap-1.5 text-label text-heat tabular-nums">
+          <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+          {rorRise}
+        </p>
+      )}
     </div>
   );
 }

@@ -72,8 +72,11 @@ The targets split the curve into stretches: charge → dry end → first crack �
 is just a point in the first stretch). Changing a target moves its point, and every point between it
 and its neighbouring targets is stretched to keep its share of the way, in time and in temperature.
 
-- **Development 1:45 → 0:45:** drop moves from 11:03 to 10:03, at 197 °C. The 9:18–10:03 stretch is
-  redrawn at its shares; Total reads 10:03.
+- **Development 1:45 → 0:45:** drop moves from 11:03 to 10:03, and from 197 to 193 °C, so the
+  development stretch keeps its average RoR (7 °C over 1:45 is 3 °C over 0:45). The 9:18–10:03
+  stretch is redrawn at its shares; Total reads 10:03. Added after a roast at 0:35 with drop left at
+  197 °C planned 12 °C/min after first crack and its RoR rose there; the Targets card now also warns
+  when a plan's RoR after first crack is above its RoR in the minute before.
 - **First crack 9:18 → 8:30:** the dry end → first crack stretch shrinks, so the hand-set 6:19 165 °C
   point moves to about 6:02 at the same share of the rise. Drop moves to 10:15 to keep 1:45 of
   development.
