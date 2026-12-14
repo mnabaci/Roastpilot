@@ -51,12 +51,15 @@ function setup({
   files = {},
   deadline = new AbortController(),
   page = PRODUCT_PAGE,
+  roast = { running: false },
 }: {
   settings?: AiSettings;
   keys?: Partial<Record<AiProviderId, string>>;
   files?: Partial<SheetFiles>;
   deadline?: AbortController;
   page?: Response | Error;
+  /** Whether a roast runs; a test may change it mid-read. */
+  roast?: { running: boolean };
 } = {}) {
   const entries: LogEntry[] = [];
   const logger = createLogger({ write: (e) => entries.push(e) }, 'ai');
@@ -76,10 +79,12 @@ function setup({
     ...files,
   };
   let clock = 0;
+  const readKey = vi.fn((provider: AiProviderId) => Promise.resolve(keys[provider]));
   const service = new AiService({
     settings: () => Promise.resolve(settings),
+    roasting: () => roast.running,
     keys: {
-      read: (provider) => Promise.resolve(keys[provider]),
+      read: readKey,
       status: () =>
         Promise.resolve(
           Object.fromEntries(
@@ -104,7 +109,7 @@ function setup({
     deadline: () => deadline.signal,
     now: () => (clock += 250),
   });
-  return { service, claude, jev, sheetReader, sheetFiles, entries };
+  return { service, claude, jev, sheetReader, sheetFiles, entries, readKey };
 }
 
 describe('AiService.readTaste', () => {
@@ -423,6 +428,45 @@ describe('AiService.readSpecSheet', () => {
     expect(await service.readSpecSheet({ kind: 'text', text: 'x' }, PARENT)).toMatchObject({
       ok: true,
     });
+  });
+});
+
+describe('AiService while a roast runs', () => {
+  it('reads no tasting words and opens no key', async () => {
+    const { service, claude, jev, readKey } = setup({ roast: { running: true } });
+    expect(await service.readTaste('tart')).toEqual(err({ kind: 'roasting' }));
+    expect(readKey).not.toHaveBeenCalled();
+    expect(claude.readTaste).not.toHaveBeenCalled();
+    expect(jev.readTaste).not.toHaveBeenCalled();
+  });
+
+  it('reads no spec sheet, opens no key and picks no file', async () => {
+    const { service, sheetReader, sheetFiles, readKey } = setup({ roast: { running: true } });
+    expect(await service.readSpecSheet({ kind: 'text', text: 'Kenya AA' }, PARENT)).toEqual(
+      err({ kind: 'roasting' }),
+    );
+    const pdfRead = await service.readSpecSheet({ kind: 'pdf' }, PARENT);
+    expect(pdfRead).toEqual(err({ kind: 'roasting' }));
+    expect(readKey).not.toHaveBeenCalled();
+    expect(sheetFiles.choosePdf).not.toHaveBeenCalled();
+    expect(sheetReader.readSpecSheet).not.toHaveBeenCalled();
+  });
+
+  it('opens no next key once a roast started mid-read', async () => {
+    const roast = { running: false };
+    const { service, claude, jev, readKey } = setup({ roast });
+    vi.mocked(claude.readTaste).mockImplementationOnce(() => {
+      roast.running = true;
+      return Promise.resolve(err({ kind: 'model-retired', provider: 'claude' }));
+    });
+    expect(await service.readTaste('tart')).toEqual(err({ kind: 'roasting' }));
+    expect(readKey).toHaveBeenCalledTimes(1);
+    expect(jev.readTaste).not.toHaveBeenCalled();
+  });
+
+  it('still lists the providers, from the keys’ status', async () => {
+    const { service } = setup({ roast: { running: true } });
+    expect((await service.list()).map((p) => p.id)).toEqual(['claude', 'jev']);
   });
 });
 

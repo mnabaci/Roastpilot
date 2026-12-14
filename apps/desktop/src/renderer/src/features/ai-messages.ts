@@ -35,5 +35,7 @@ export function aiReadMessage(error: AiReadError, fallback: Fallback): string {
       return "Couldn't open the order page · check its link, or use a spec sheet";
     case 'page-empty':
       return 'Nothing to read on that page · use a spec sheet instead';
+    case 'roasting':
+      return 'After the roast · AI helpers wait while you roast';
   }
 }

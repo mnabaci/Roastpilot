@@ -7,6 +7,12 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+### Fixed
+
+- **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in
+  the middle of a roast, which paused the app long enough to trip the lost-connection safety stop.
+  Roastpilot now asks when it opens, and AI helpers wait until the roast ends.
+
 ## [0.4.1] - 2026-12-14
 
 ### Changed

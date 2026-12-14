@@ -1,5 +1,6 @@
 import type { Logger, ProfileRepository } from '@roastpilot/core';
 import { listSerialPorts } from '@roastpilot/drivers';
+import { isRoastRunning } from '@roastpilot/shared';
 import { dialog, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -112,6 +113,7 @@ export function buildIpcDeps({
     ai: aiWiring({
       dir: userDataDir,
       settings: async () => (await services.settings.get()).ai,
+      roasting: () => isRoastRunning(services.roast.state),
       chooseImportPath: choosers.chooseImportPath,
       logger: logger.child('ai'),
     }),

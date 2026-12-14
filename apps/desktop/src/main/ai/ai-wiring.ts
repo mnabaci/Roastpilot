@@ -1,4 +1,4 @@
-import type { Logger } from '@roastpilot/core';
+import { serializeError, type Logger } from '@roastpilot/core';
 import type { AiSettings } from '@roastpilot/shared';
 import { net, safeStorage } from 'electron';
 import { open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -12,16 +12,20 @@ import { AI_READ_LIMIT_MS } from './read-limits';
 
 /**
  * The AI helpers, made in main (docs/spec/ai-helpers.md, ADR 0027): keys in the user-data folder,
- * encrypted with the computer's keychain; Claude reads both jobs, Jev tasting words.
+ * encrypted with the computer's keychain; Claude reads both jobs, Jev tasting words. Made at
+ * launch, before you can connect or roast: the keychain is asked then, never mid-roast.
  */
 export function aiWiring({
   dir,
   settings,
+  roasting,
   chooseImportPath,
   logger,
 }: {
   dir: string;
   settings: () => Promise<AiSettings>;
+  /** Whether a roast runs: no AI read then. */
+  roasting: () => boolean;
   chooseImportPath: ChooseImportPath;
   logger: Logger;
 }): IpcDeps['ai'] {
@@ -39,8 +43,13 @@ export function aiWiring({
     },
     logger,
   });
+  // macOS may ask for your password here (after an update, say), while nothing is roasting.
+  keys.checkKeychain().catch((error: unknown) => {
+    logger.error('ai.keychain-check-failed', { error: serializeError(error) });
+  });
   const reads = new AiService({
     settings,
+    roasting,
     keys,
     providers,
     files: {

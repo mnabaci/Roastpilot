@@ -158,6 +158,8 @@ export const AiReadErrorSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('page-unreachable') }),
   /** The order page had too little text to read, as a page built by script: nothing was sent. */
   z.object({ kind: z.literal('page-empty') }),
+  /** A roast runs: nothing was sent and no key was opened, so the keychain never asks mid-roast. */
+  z.object({ kind: z.literal('roasting') }),
 ]);
 
 export type AiProviderId = z.infer<typeof AiProviderIdSchema>;
