@@ -124,8 +124,8 @@ The dashed curve already comes from the steps. Linked instead of duplicated:
 
 The Curve points table moves into a CollapsibleCard "Fine-tune curve", closed by default (its open
 state kept like the other cards). Under a "Time" / "Temp" heading every row is one field's height.
-Charge (0:00) and the points that are targets (dry end, first crack, drop) show their values on a quiet
-`surface-hover` fill with their target's name where a point's remove button goes ("Charge", "Dry end",
+Read, every value is plain text. In Edit, charge (0:00) and the points that are targets (dry end, first
+crack, drop) show their values on a quiet `surface-hover` fill with their target's name where a point's remove button goes ("Charge", "Dry end",
 "First crack", "Drop"; title and screen-reader text "Set in Targets"), so there's one place to change
 each. Hand-set points are fields with a remove button. Dragging a hand-set point on the preview works
 as today, within its neighbours; target points move with the Targets card.

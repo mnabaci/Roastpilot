@@ -64,8 +64,7 @@ function FixedTime({ label, text }: { label: string; text: string }) {
       </span>
       <p
         aria-labelledby={id}
-        // A field keeps 6 px over its box for its hidden label; so does this.
-        className="mt-1.5 flex h-control-sm items-center text-body text-ink tabular-nums"
+        className="flex h-control-sm items-center text-body text-ink tabular-nums"
       >
         {text}
       </p>

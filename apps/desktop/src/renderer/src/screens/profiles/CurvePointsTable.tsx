@@ -1,15 +1,26 @@
 import { tempSymbol } from '@roastpilot/shared';
-import { Button, formatClock, NumberField } from '@roastpilot/ui';
+import { Button, cn, formatClock, NumberField } from '@roastpilot/ui';
 import { Plus, X } from 'lucide-react';
 import { useId, type ReactNode } from 'react';
 import { addPoint, removePoint } from './draft-edits';
 import type { DraftErrors, ProfileDraft } from './profile-draft';
 
 /**
- * A value the table shows but doesn't take: a field's height and padding on a quiet fill, so it
- * lines up with the fields around it, its unit at the right as theirs.
+ * A value the table shows but doesn't take, at a field's height and padding so rows line up. In
+ * Edit (`boxed`) it sits on a quiet fill among the fields, its unit at the right as theirs; read,
+ * it is plain text like the Steps table's, so nothing looks editable.
  */
-function Fixed({ label, value, unit }: { label: string; value: string; unit?: string }) {
+function Fixed({
+  label,
+  value,
+  unit,
+  boxed,
+}: {
+  label: string;
+  value: string;
+  unit?: string;
+  boxed: boolean;
+}) {
   const id = useId();
   return (
     <div className="min-w-0 flex-1">
@@ -18,11 +29,14 @@ function Fixed({ label, value, unit }: { label: string; value: string; unit?: st
       </span>
       <p
         aria-labelledby={id}
-        // A field keeps 6 px over its box for its hidden label; so does this, so every row lines up.
-        className="mt-1.5 flex h-control-sm items-center justify-between rounded-md bg-surface-hover px-3.5 text-body text-ink tabular-nums"
+        className={cn(
+          // A field's border and padding, so its text sits where a field's does, read or in Edit.
+          'flex h-control-sm items-center rounded-md border border-transparent px-2.5 text-body text-ink tabular-nums',
+          boxed ? 'justify-between bg-surface-hover' : 'gap-1',
+        )}
       >
         <span>{value}</span>
-        {unit ? <span className="text-label text-ink-muted">{unit}</span> : null}
+        {unit ? <span className={boxed ? 'text-label text-ink-muted' : ''}>{unit}</span> : null}
       </p>
     </div>
   );
@@ -67,7 +81,7 @@ export function CurvePointsTable({
   };
   /** The last column: a point's remove button, or the target that sets it. */
   const end = (content: ReactNode) => (
-    <div className="mt-1.5 flex h-control-sm w-24 shrink-0 items-center">{content}</div>
+    <div className="flex h-control-sm w-24 shrink-0 items-center">{content}</div>
   );
   const targetTag = (name: string) =>
     end(
@@ -80,13 +94,14 @@ export function CurvePointsTable({
     // In the page's Fine-tune curve card, which names it.
     <div className="flex max-w-md min-w-0 flex-col gap-2 xl:max-w-none">
       <div aria-hidden="true" className="flex gap-2 text-label text-ink-muted">
-        <span className="flex-1">Time</span>
-        <span className="flex-1">Temp</span>
+        {/* Over the values' text, as the Steps table's headings. */}
+        <span className="flex-1 pl-3">Time</span>
+        <span className="flex-1 pl-3">Temp</span>
         <span className="w-24 shrink-0" />
       </div>
       <div className="flex items-start gap-2">
-        <Fixed label="Charge time" value={formatClock(0)} />
-        <Fixed label="Charge temp" value={draft.chargeC} unit={unit} />
+        <Fixed label="Charge time" value={formatClock(0)} boxed={!readOnly} />
+        <Fixed label="Charge temp" value={draft.chargeC} unit={unit} boxed={!readOnly} />
         {targetTag('Charge')}
       </div>
       {draft.points.map((point, index) => {
@@ -96,8 +111,17 @@ export function CurvePointsTable({
         if (name !== undefined || readOnly) {
           return (
             <div key={String(index)} className="flex items-start gap-2">
-              <Fixed label={`Point ${String(index + 1)} time`} value={point.time} />
-              <Fixed label={`Point ${String(index + 1)} temperature`} value={point.c} unit={unit} />
+              <Fixed
+                label={`Point ${String(index + 1)} time`}
+                value={point.time}
+                boxed={!readOnly}
+              />
+              <Fixed
+                label={`Point ${String(index + 1)} temperature`}
+                value={point.c}
+                unit={unit}
+                boxed={!readOnly}
+              />
               {name === undefined ? end(null) : targetTag(name)}
             </div>
           );
