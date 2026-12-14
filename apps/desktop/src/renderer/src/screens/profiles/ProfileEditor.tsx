@@ -1,4 +1,5 @@
-import { tempSymbol, type ProfileEntry } from '@roastpilot/shared';
+import { plannedDropS } from '@roastpilot/core';
+import type { ProfileEntry } from '@roastpilot/shared';
 import { cn, CollapsibleCard, RoastChart } from '@roastpilot/ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useRecordCards } from '../../features/use-record-cards';
@@ -11,22 +12,9 @@ import { ProfileHeader } from './ProfileHeader';
 import { isStepProfile, stepName, type DraftErrors, type ProfileDraft } from './profile-draft';
 import { profilePreview } from './profile-preview';
 import { StepsTable } from './StepsTable';
-import { TopValues } from './TopValues';
+import { linkDryEnd, settleTargets, targetsSummary } from './target-draft';
+import { TargetFields } from './TargetFields';
 import { useProfileDraft } from './use-profile-draft';
-
-/** "180 °C charge · 150 °C dry end · 1:45 development · 197 °C drop · 150 g". */
-function targetsSummary(draft: ProfileDraft): string {
-  const t = ` ${tempSymbol(draft.unit)}`;
-  return [
-    draft.chargeC.trim() && `${draft.chargeC.trim()}${t} charge`,
-    draft.dryEndC.trim() && `${draft.dryEndC.trim()}${t} dry end`,
-    draft.devTime.trim() && `${draft.devTime.trim()} development`,
-    draft.dropC.trim() && `${draft.dropC.trim()}${t} drop`,
-    draft.batchG.trim() && `${draft.batchG.trim()} g`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 const hasError = (errors: DraftErrors, keys: (key: string) => boolean): boolean =>
   Object.keys(errors).some(keys);
@@ -44,8 +32,9 @@ const TARGET_KEYS = new Set([
 
 /**
  * One profile, as every record page (docs/spec/ui.md, Read and edit, Profiles screen): its header,
- * then its parts as cards: Targets, the preview right under them so what you shape stays in view,
- * then its steps (and curve points). Edit works in place; which cards are open is a setting.
+ * then its parts as cards: Targets, which lead the curve; the preview right under them so what you
+ * shape stays in view; then its steps (and curve points). Edit works in place; which cards are open
+ * is a setting.
  */
 export function ProfileEditor({
   entry,
@@ -55,7 +44,7 @@ export function ProfileEditor({
   onSelect: (id: string) => void;
 }) {
   const state = useProfileDraft(entry);
-  const { draft, errors, valid, change } = state;
+  const { draft, errors, valid, change, limit } = state;
   const active = useSettings((s) => s.settings.autoProfile) === entry.profile.id;
   const locked = useProfileLocked();
   // Opens to read; Edit makes it a form (docs/spec/ui.md, Read and edit). An unsaved edit kept
@@ -67,12 +56,19 @@ export function ProfileEditor({
   const [shown, setShown] = useState(valid ?? entry.profile);
   if (valid && valid !== shown) setShown(valid);
   const preview = useMemo(() => profilePreview(shown), [shown]);
+  const totalS = plannedDropS(shown);
+  // Targets lead (docs/spec/roast-control.md): dry end is one value with the step that ends there,
+  // and a curve profile's points follow the targets.
+  const edit = (next: ProfileDraft) => {
+    const linked = linkDryEnd(draft, next);
+    change(steps ? linked : settleTargets(linked, entry.profile, limit));
+  };
   const curveDrag =
     valid && !readOnly && !steps
       ? {
           points: valid.curve.slice(1).map((p) => ({ t: p.tS, v: p.c })),
           onMove: (index: number, to: { t: number; v: number }) => {
-            change(movePoint(draft, valid, index, to));
+            edit(movePoint(draft, valid, index, to));
           },
         }
       : undefined;
@@ -94,13 +90,7 @@ export function ProfileEditor({
     'Steps',
     draft.steps.map((step, i) => stepName(step, i)).join(' · '),
     hasError(errors, (k) => k.startsWith('steps.') || k.startsWith('soak')),
-    <StepsTable
-      draft={draft}
-      errors={errors}
-      steps={steps}
-      readOnly={readOnly}
-      onChange={change}
-    />,
+    <StepsTable draft={draft} errors={errors} steps={steps} readOnly={readOnly} onChange={edit} />,
   );
   return (
     <div className={cn('flex min-w-0 flex-1 flex-col gap-4', PAGE_WIDTH)}>
@@ -116,14 +106,16 @@ export function ProfileEditor({
       {card(
         'profile.values',
         'Targets',
-        targetsSummary(draft),
+        targetsSummary(draft, totalS),
         hasError(errors, (k) => TARGET_KEYS.has(k)),
-        <TopValues
+        <TargetFields
           draft={draft}
           errors={errors}
+          steps={steps}
+          totalS={totalS}
           readOnly={readOnly}
           onChange={(part) => {
-            change({ ...draft, ...part });
+            edit({ ...draft, ...part });
           }}
         />,
       )}
@@ -146,12 +138,7 @@ export function ProfileEditor({
             'Curve points',
             `${String(draft.points.length)} points`,
             hasError(errors, (k) => k.startsWith('points.')),
-            <CurvePointsTable
-              draft={draft}
-              errors={errors}
-              readOnly={readOnly}
-              onChange={change}
-            />,
+            <CurvePointsTable draft={draft} errors={errors} readOnly={readOnly} onChange={edit} />,
           )}
         </div>
       )}

@@ -12,7 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILT_INS, CURVE, STEPS } from '../../test/profiles';
 import { fakeApi, renderApp } from '../../test/render-app';
-import { roastersWith, SIMULATOR } from '../../test/roasters';
+import { roastersWith, SIMULATOR, SKYWALKER } from '../../test/roasters';
 import { ProfilesScreen } from './ProfilesScreen';
 
 const MINE: AutoProfile = { ...STEPS, id: 'custom-1', name: 'Mine' };
@@ -324,6 +324,81 @@ describe('ProfilesScreen', () => {
     expect(list.getByRole('button', { name: /Mine/ })).not.toHaveTextContent('Edited');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.queryByText('Not saved')).toBeNull();
+  });
+
+  describe('targets lead the curve', () => {
+    const MY_CURVE: AutoProfile = { ...CURVE, id: 'custom-c', name: 'My curve' };
+    const openCurve = (api = fakeApi()) =>
+      open(api, [...BUILT_INS, { profile: MY_CURVE, builtIn: false }], 'custom-c');
+
+    it('a new development moves drop: Total follows, and Save keeps the new curve', async () => {
+      const { api } = openCurve();
+      expect(screen.getByLabelText('Total')).toHaveTextContent('10:00');
+      await edit('Development', '1:00');
+      expect(screen.getByLabelText('Total')).toHaveTextContent('9:30');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(api.saveProfile).toHaveBeenCalledWith({
+        ...MY_CURVE,
+        devTimeS: 60,
+        curve: [
+          { tS: 0, c: 180 },
+          { tS: 64, c: 92 },
+          { tS: 305, c: 150 },
+          { tS: 510, c: 183.3 },
+          { tS: 570, c: 197 },
+        ],
+      });
+    });
+
+    it('a target out of order says so on its cell, and Save waits', async () => {
+      const { api } = openCurve();
+      await edit('First crack', '4:00');
+      expect(screen.getByRole('textbox', { name: 'First crack' })).toBeInvalid();
+      expect(screen.getByText('After dry end (5:05)')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(api.saveProfile).not.toHaveBeenCalled();
+    });
+
+    it("a step profile's dry end and the step that ends there are one value", async () => {
+      open();
+      await edit('Dry end', '155');
+      expect(screen.getByRole('textbox', { name: 'Heat on end temperature' })).toHaveValue('155');
+      await edit('Heat on end temperature', '148');
+      expect(screen.getByRole('textbox', { name: 'Dry end' })).toHaveValue('148');
+    });
+
+    it("a curve profile's dry end moves its step's end and its point too", async () => {
+      const { api } = openCurve();
+      await edit('Dry end temp', '155');
+      expect(screen.getByRole('textbox', { name: 'Heat on end temperature' })).toHaveValue('155');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      const [heatOn] = MY_CURVE.phases.slice(1);
+      expect(api.saveProfile).toHaveBeenCalledWith({
+        ...MY_CURVE,
+        dryEndC: 155,
+        // The turning point, 64/305 of the way to dry end, lifts 64/305 × 5 °C; first crack gets a point.
+        curve: [
+          { tS: 0, c: 180 },
+          { tS: 64, c: 93 },
+          { tS: 305, c: 155 },
+          { tS: 510, c: 183.3 },
+          { tS: 600, c: 197 },
+        ],
+        phases: MY_CURVE.phases.map((phase) =>
+          phase === heatOn ? { ...phase, next: { on: 'bt', c: 155, backupS: 390 } } : phase,
+        ),
+      });
+    });
+
+    it("says the roaster's limit on Drop", async () => {
+      renderApp(<ProfilesScreen />, {
+        profiles: withMine,
+        roasters: [{ ...SKYWALKER, maxTempC: 220 }],
+        ...settingsOn('custom-1'),
+      });
+      await edit('Drop', '215');
+      expect(screen.getByText('At most 212 °C on Skywalker')).toBeInTheDocument();
+    });
   });
 
   it('a step profile groups RoR min and max under one header with its unit', () => {
