@@ -26,8 +26,9 @@ chart follow. Nothing to keep in sync by hand.
   the way between them, in time and in temperature, so your tuning survives.
 - **Curve points are folded away** as a closed "Fine-tune curve" card. Dragging points on the preview
   stays.
-- **Step profiles link shared numbers.** Dry end is the step that ends at dry end; development and drop
-  set the planned drop. The steps table keeps heat, fan, RoR and backups.
+- **Dry end links to its step on both kinds.** Dry end is the step that ends at dry end, on step and
+  curve profiles; development and drop set the planned drop. The steps table keeps heat, fan, RoR and
+  backups.
 - **Built in the editor only (option B).** Profiles keep storing curve points, `devTimeS`, `capC` and
   `dryEndC`. Auto, saved roasts' profile copies and profile files don't change, and nothing is
   migrated.
@@ -73,7 +74,7 @@ and its neighbouring targets is stretched to keep its share of the way, in time 
 - **Drop 197 → 202 °C:** the last point rises, the points after first crack rise at their shares, and
   the cap becomes 205 °C.
 - **Charge 180 → 190 °C:** the first point rises; the charge → dry end stretch keeps its shares, so the
-  turning point lifts a little with it.
+  turning point lifts with it (87 → 94.5 °C, approved).
 
 ## Checks
 
@@ -102,9 +103,12 @@ It redraws as you type, as it does for points today.
 The dashed curve already comes from the steps. Linked instead of duplicated:
 
 - **Dry end** is one value with the step whose Ends °C equals it (Heat on on Light · Steps): change
-  either and both change. With no such step, Dry end sets only `dryEndC`, as now.
+  either and both change. With no such step, Dry end sets only `dryEndC`, as now. Curve profiles link
+  the same way (Heat on on Light · Curve), and there the dry-end point moves with it too.
 - **Development** and **Drop** set the planned drop, its time and its temperature (cap = drop + 3 °C);
-  the curve's last part follows.
+  the curve's last part follows. The dashed step curve now ends at the drop temperature (cap − 3 °C,
+  197 °C on Light · Steps), not at the cap, on the Profiles preview and the Roast screen alike (one
+  shared function).
 - The Targets card shows Charge, Dry end (temp), Development, Drop and Total (planned). Step times stay
   in the steps table: there they are backups, not targets.
 - The chart gets the same markers.

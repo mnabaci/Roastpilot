@@ -15,7 +15,7 @@ Design: `docs/superpowers/specs/2026-12-14-profile-targets-design.md`.
 - Six targets: Charge, Dry end (time + temp), First crack (time + temp), Development, Drop temp, Total (shown, not edited: first crack + development).
 - Cap = drop + 3 °C (`MILESTONE_CAP_MARGIN_C`); never entered, drawn on the chart.
 - No schema or migration change: profiles keep storing curve points, `devTimeS`, `capC` and `dryEndC`.
-- Auto, saved roasts' profile copies and profile files are unchanged; `packages/core/src/auto/*` is not edited.
+- Auto, saved roasts' profile copies and profile files are unchanged. In `packages/core/src/auto/` only `steps-curve.ts` (`plannedCurve`, the charts' planned curve, which Auto doesn't read) changes: a step profile's planned curve ends at the drop (cap − 3 °C), user-approved.
 - Limits: development 0:30–10:00, total ≤ 18:00, charge 100–230 °C.
 - `corepack pnpm check` must pass before every commit (format check, lint with `--max-warnings 0`, typecheck, knip, vitest).
 - knip: export only what is used; a module export used only by its test is fine, but `packages/core/src/index.ts` exports something only when another workspace imports it (so index exports are added in the task that first uses them).
@@ -31,6 +31,7 @@ Design: `docs/superpowers/specs/2026-12-14-profile-targets-design.md`.
 
 | File                                                                         | Action | Responsibility                                                                                                                                                     |
 | ---------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/core/src/auto/steps-curve.ts` (+ test)                             | Modify | `plannedCurve`: a step profile's planned curve ends at the drop (cap − 3 °C), not the cap                                                                          |
 | `packages/core/src/profiles/light-profiles.harness.ts`                       | Create | Light · Curve and Light · Steps as test fixtures for core (core can't import `drivers`)                                                                            |
 | `packages/core/src/profiles/profile-targets.ts`                              | Create | `ProfileTargets`, `profileTargets`, `turningPoint`, `sameTargets`, `tenthC`                                                                                        |
 | `packages/core/src/profiles/profile-targets.test.ts`                         | Create | Reading targets                                                                                                                                                    |
@@ -38,11 +39,11 @@ Design: `docs/superpowers/specs/2026-12-14-profile-targets-design.md`.
 | `packages/core/src/profiles/with-targets.test.ts`                            | Create | The design's worked examples, insertion, round trip                                                                                                                |
 | `packages/core/src/profiles/check-targets.ts`                                | Create | `checkTargets`, `maxDropC`, `TargetField`, `TargetIssue`, `TargetLimits`                                                                                           |
 | `packages/core/src/profiles/check-targets.test.ts`                           | Create | Every check                                                                                                                                                        |
-| `packages/core/src/index.ts`                                                 | Modify | Export the functions the app uses (Tasks 4 and 5)                                                                                                                  |
+| `packages/core/src/index.ts`                                                 | Modify | Export the functions the app uses (Tasks 5 and 6)                                                                                                                  |
 | `apps/desktop/src/renderer/src/screens/profiles/profile-draft.ts`            | Modify | Draft holds target cells (`dryEndTime`, `firstCrackTime`, `firstCrackC`, `dropC`, `applied`); `capC` cell goes; `fromDraft` checks targets and sets cap = drop + 3 |
 | `apps/desktop/src/renderer/src/screens/profiles/profile-draft.test.ts`       | Modify | Drop instead of BT cap; target checks                                                                                                                              |
 | `apps/desktop/src/renderer/src/screens/profiles/draft-units.ts` (+ test)     | Modify | Convert the new temperature cells between units                                                                                                                    |
-| `apps/desktop/src/renderer/src/screens/profiles/draft-edits.ts` (+ test)     | Modify | `addStep` falls back to `dropC`; `addPoint` inserts before drop (Task 8)                                                                                           |
+| `apps/desktop/src/renderer/src/screens/profiles/draft-edits.ts` (+ test)     | Modify | `addStep` falls back to `dropC`; `addPoint` inserts before drop (Task 9)                                                                                           |
 | `apps/desktop/src/renderer/src/screens/profiles/use-profile-draft.ts`        | Modify | The active roaster's `DropLimit`; edited-ness ignores `exact`                                                                                                      |
 | `apps/desktop/src/renderer/src/screens/profiles/target-draft.ts`             | Create | `settleTargets`, `linkDryEnd`, `targetPointIndexes`, `targetsSummary`                                                                                              |
 | `apps/desktop/src/renderer/src/screens/profiles/target-draft.test.ts`        | Create | Draft-level target behaviour                                                                                                                                       |
@@ -65,22 +66,92 @@ Design: `docs/superpowers/specs/2026-12-14-profile-targets-design.md`.
 | `CHANGELOG.md`                                                               | Modify | Unreleased entry                                                                                                                                                   |
 | `docs/images/*.png`                                                          | Modify | Regenerated by `pnpm screenshots` if the Profiles scene changed                                                                                                    |
 
-## Decisions this plan makes where the design was silent or off
+## Decisions (user-approved where marked) and where the design was silent or off
 
 - **First crack 9:18 → 8:30** moves 6:19 165 °C to **6:05** (share 74/253 of 3:25 is 59.96 s), not "about 6:02"; 7:57 180 °C goes to 7:24.
-- **Temperature share in the charge → dry end stretch:** the turning point is below both charge and dry end, so its "share of the rise" is undefined (literally applied, Charge 180 → 190 °C would drop the turning point 21 °C). A point outside its stretch's temperatures moves by the stretch ends' changes weighted by its time share: Charge 190 °C lifts the turning point 87 → 94.5 °C.
-- **Step profile Drop** is read as `capC − 3`; `plannedCurve` (Auto's and the Roast screen's) is not changed, so the step preview's dashed curve still ends at the cap.
+- **Temperature share in the charge → dry end stretch (user-approved):** the turning point is below both charge and dry end, so its "share of the rise" is undefined (literally applied, Charge 180 → 190 °C would drop the turning point 21 °C). A point outside its stretch's temperatures moves by the stretch ends' changes weighted by its time share: Charge 180 → 190 °C lifts the turning point 87 → 94.5 °C, as the user accepted.
+- **A step profile's planned curve ends at the drop (user-approved):** `plannedCurve` ends at cap − 3 °C (197 °C on Light · Steps) instead of the cap, so Drop reads off the curve's last point on both profile kinds. Its callers and what changes for them: the Profiles preview and the Roast screen's dashed plan and "vs plan" line (`useRunningPlan`, `screens/roast/use-active-profile.ts`) end 3 °C lower; History's plan line (`screens/history/saved-roast-chart.ts`) too; the roast report's plan check (`history/roast-report/plan-check.ts`) compares a step roast's drop and its last stretch against 197 °C instead of 200 °C; `plannedDropS` (time) and `plannedTurningPointC` don't change; Auto never reads it. No existing test outside `steps-curve.test.ts` asserts the cap as a step plan's last point (searched: roast, history, roast-report and chart tests).
 - **Roaster limit:** Skywalker's 240 °C max gives a 235 °C cap (Auto keeps the cap 5 °C under max, `withCapUnder`) so drop ≤ 232 °C; the message is "At most 232 °C on Skywalker".
 - **Charge** is drawn as a "Charge" marker line like the Roast screen's, not a dot.
 - **Dragging** works on hand-set points only; dry end, first crack and drop points move with the Targets card.
-- **Linking dry end to a step** is text-level in the editor draft (`linkDryEnd`), not a core function, because the editor edits typed cells.
+- **Dry end is one value with its step on both profile kinds (user-approved):** the step whose Ends °C equals the dry-end temperature (Heat on on Light · Steps and on Light · Curve) changes with Dry end and changes it; with no such step, Dry end sets only `dryEndC`. On a curve profile the dry-end point moves with it. The link is text-level in the editor draft (`linkDryEnd`), not a core function, because the editor edits typed cells.
 - **Total ≤ 18:00** shows on the Development cell.
 - **A saved cap that isn't drop + 3** is kept until Drop changes, so reading and applying unchanged targets changes nothing.
 - **Add point** inserts before drop (halfway from the point before) so drop stays the last point.
 
 ---
 
-## Task 1: Core reads a profile's targets
+## Task 1: A step profile's planned curve ends at the drop
+
+**Files:**
+
+- Modify: `packages/core/src/auto/steps-curve.ts` (imports line 1; doc comment lines 4–8; the return, line 19)
+- Test: `packages/core/src/auto/steps-curve.test.ts:38-46`
+
+**Interfaces:**
+
+- Consumes: `MILESTONE_CAP_MARGIN_C` (`@roastpilot/shared`).
+- Produces: `plannedCurve(profile: AutoProfile): readonly CurvePoint[]`, signature unchanged; a step profile's last point is now `{ tS: planned drop, c: capC − MILESTONE_CAP_MARGIN_C }`.
+- Callers (all keep working; only the step plan's end temperature moves): `profile-preview.ts` (Profiles preview), `use-active-profile.ts` `useRunningPlan` (Roast screen dashed plan and "vs plan"), `saved-roast-chart.ts` (History's plan line), `plan-check.ts` (roast report), `roast-end.ts` (`plannedDropS`, `plannedTurningPointC`: unchanged values), and `profileTargets` (Task 2).
+
+- [ ] **Step 1: Write the failing test**
+
+In `packages/core/src/auto/steps-curve.test.ts`, replace the first test with:
+
+```ts
+it('runs charge, turning point, each step, then the drop at the planned drop, 3 °C under the cap', () => {
+  expect(plannedCurve(PROFILE)).toEqual([
+    { tS: 0, c: 180 },
+    { tS: 64, c: 92 },
+    { tS: 305, c: 150 },
+    { tS: 399, c: 191 },
+    { tS: 489, c: 197 },
+  ]);
+});
+```
+
+- [ ] **Step 2: Run it to see it fail**
+
+Run: `corepack pnpm exec vitest run packages/core/src/auto/steps-curve.test.ts`
+Expected: FAIL, the last point is `{ tS: 489, c: 200 }`, expected `{ tS: 489, c: 197 }`.
+
+- [ ] **Step 3: End at the drop**
+
+In `packages/core/src/auto/steps-curve.ts`, change the first import to `import { MILESTONE_CAP_MARGIN_C, type AutoProfile, type CurvePoint } from '@roastpilot/shared';`, replace the doc comment of `plannedCurve` with:
+
+```ts
+/**
+ * A step profile's planned curve, for the charts: charge and the turning point as written, each
+ * step's end at its planned time, then the drop at the planned drop, the BT cap less its margin (the
+ * Targets card's Drop; docs/spec/roast-control.md). A profile with no `target` steps keeps the curve
+ * it was given.
+ */
+```
+
+and replace `return [...opening, ...steps, { tS: atS + profile.devTimeS, c: profile.capC }];` with:
+
+```ts
+const dropC = profile.capC - MILESTONE_CAP_MARGIN_C;
+return [...opening, ...steps, { tS: atS + profile.devTimeS, c: dropC }];
+```
+
+- [ ] **Step 4: Run it and every caller's tests**
+
+Run: `corepack pnpm exec vitest run packages/core apps/desktop/src/renderer/src/screens/roast apps/desktop/src/renderer/src/screens/history apps/desktop/src/renderer/src/screens/profiles`
+Expected: PASS. If a test outside `steps-curve.test.ts` fails because it expected a step plan's last point at the cap (none did when this plan was written: `roast-end.test.ts` checks the drop time, 60 + 245 + 105, which stays; the roast report tests use a curve profile), change that expectation from the cap to cap − 3 and say why in its comment ("a step plan ends at the drop, 3 °C under the cap").
+
+- [ ] **Step 5: Check and commit**
+
+Run: `corepack pnpm check` — expected: passes.
+
+```sh
+git add packages/core/src/auto/steps-curve.ts packages/core/src/auto/steps-curve.test.ts
+git commit -m "feat(core): a step profile's planned curve ends at its drop, not its cap" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+---
+
+## Task 2: Core reads a profile's targets
 
 **Files:**
 
@@ -90,7 +161,7 @@ Design: `docs/superpowers/specs/2026-12-14-profile-targets-design.md`.
 
 **Interfaces:**
 
-- Consumes: `plannedCurve(profile: AutoProfile): readonly CurvePoint[]` (`packages/core/src/auto/steps-curve.ts`), `monotoneAt(points: readonly CurvePoint[], tS: number): { c: number; slope: number } | undefined` (`packages/core/src/profiles/monotone-curve.ts`), `MILESTONE_CAP_MARGIN_C`, `AutoProfile`, `CurvePoint`, `ProfilePhase`, `PROFILE_SCHEMA_VERSION` (`@roastpilot/shared`).
+- Consumes: `plannedCurve(profile: AutoProfile): readonly CurvePoint[]` (`packages/core/src/auto/steps-curve.ts`, ending at the drop since Task 1), `monotoneAt(points: readonly CurvePoint[], tS: number): { c: number; slope: number } | undefined` (`packages/core/src/profiles/monotone-curve.ts`), `AutoProfile`, `CurvePoint`, `ProfilePhase`, `PROFILE_SCHEMA_VERSION` (`@roastpilot/shared`).
 - Produces:
   - `interface ProfileTargets { chargeC: number; dryEnd: CurvePoint; firstCrack: CurvePoint; devTimeS: number; dropC: number }`
   - `profileTargets(profile: AutoProfile): ProfileTargets`
@@ -197,7 +268,7 @@ describe('profileTargets', () => {
     });
   });
 
-  it('reads Light · Steps off its planned curve, drop 3 °C under the cap', () => {
+  it('reads Light · Steps off its planned curve, which ends at the drop, 3 °C under the cap', () => {
     // Soak 1:00 then Heat on 4:20 to 150 °C; first crack where To first crack ends, 9:46.
     expect(profileTargets(LIGHT_STEPS)).toEqual({
       chargeC: 180,
@@ -250,7 +321,7 @@ Expected: FAIL, `Failed to resolve import "./profile-targets"`.
 Create `packages/core/src/profiles/profile-targets.ts`:
 
 ```ts
-import { MILESTONE_CAP_MARGIN_C, type AutoProfile, type CurvePoint } from '@roastpilot/shared';
+import type { AutoProfile, CurvePoint } from '@roastpilot/shared';
 import { plannedCurve } from '../auto/steps-curve';
 import { monotoneAt } from './monotone-curve';
 
@@ -268,9 +339,6 @@ export interface ProfileTargets {
 
 /** To 0.1 °C, as the editor keeps a temperature. */
 export const tenthC = (c: number): number => Math.round(c * 10) / 10;
-
-const isStepProfile = (profile: AutoProfile): boolean =>
-  profile.phases.some((phase) => phase.heat.mode === 'target');
 
 /** The lowest point of a profile's planned curve (the first, of two as low): its turning point. */
 export function turningPoint(profile: AutoProfile): CurvePoint {
@@ -304,8 +372,8 @@ function smoothTimeAtC(
 /**
  * A profile's targets, read from what it already stores: charge; dry end where the smooth planned
  * curve first climbs to `dryEndC` after the turning point (halfway from the turning point to first
- * crack if it never does); first crack on the curve at drop − development; drop the curve's last
- * point, or, for a step profile, whose planned curve ends at the cap, the cap less its margin.
+ * crack if it never does); first crack on the curve at drop − development; drop the planned
+ * curve's last point (a step profile's ends 3 °C under its cap, `plannedCurve`).
  */
 export function profileTargets(profile: AutoProfile): ProfileTargets {
   const curve = plannedCurve(profile);
@@ -323,7 +391,7 @@ export function profileTargets(profile: AutoProfile): ProfileTargets {
         : { tS: Math.round(dryEndS), c: profile.dryEndC },
     firstCrack: { tS: firstCrackS, c: cAt(firstCrackS) },
     devTimeS: profile.devTimeS,
-    dropC: isStepProfile(profile) ? profile.capC - MILESTONE_CAP_MARGIN_C : drop.c,
+    dropC: drop.c,
   };
 }
 
@@ -357,7 +425,7 @@ git commit -m "feat(core): read a profile's targets off its curve" -m "Co-Author
 
 ---
 
-## Task 2: Core moves a curve profile to new targets
+## Task 3: Core moves a curve profile to new targets
 
 **Files:**
 
@@ -366,7 +434,7 @@ git commit -m "feat(core): read a profile's targets off its curve" -m "Co-Author
 
 **Interfaces:**
 
-- Consumes: `ProfileTargets`, `profileTargets`, `sameTargets`, `tenthC`, `turningPoint` (Task 1); `MILESTONE_CAP_MARGIN_C`; `monotoneAt` (test only).
+- Consumes: `ProfileTargets`, `profileTargets`, `sameTargets`, `tenthC`, `turningPoint` (Task 2); `MILESTONE_CAP_MARGIN_C`; `monotoneAt` (test only).
 - Produces: `withTargets(profile: AutoProfile, targets: ProfileTargets): AutoProfile` (a curve profile; returns `profile` itself when `sameTargets(profileTargets(profile), targets)`).
 
 - [ ] **Step 1: Write the failing test**
@@ -686,7 +754,7 @@ git commit -m "feat(core): move a curve profile's points to new targets, stretch
 
 ---
 
-## Task 3: Core checks targets
+## Task 4: Core checks targets
 
 **Files:**
 
@@ -695,7 +763,7 @@ git commit -m "feat(core): move a curve profile's points to new targets, stretch
 
 **Interfaces:**
 
-- Consumes: `ProfileTargets`, `profileTargets`, `turningPoint` (Task 1); `CAP_BELOW_MAX_C` (`packages/core/src/auto/phase-plan.ts`, already exported there); `PROFILE_LIMITS`, `MILESTONE_BACKUP_MARGIN_S`, `MILESTONE_CAP_MARGIN_C`, `tempInText`, `CurvePoint` (`@roastpilot/shared`).
+- Consumes: `ProfileTargets`, `profileTargets`, `turningPoint` (Task 2); `CAP_BELOW_MAX_C` (`packages/core/src/auto/phase-plan.ts`, already exported there); `PROFILE_LIMITS`, `MILESTONE_BACKUP_MARGIN_S`, `MILESTONE_CAP_MARGIN_C`, `tempInText`, `CurvePoint` (`@roastpilot/shared`).
 - Produces:
   - `type TargetField = 'chargeC' | 'dryEndTime' | 'dryEndC' | 'firstCrackTime' | 'firstCrackC' | 'devTime' | 'dropC'`
   - `interface TargetIssue { field: TargetField; message: string }`
@@ -893,7 +961,7 @@ git commit -m "feat(core): check a profile's targets against each other and the 
 
 ---
 
-## Task 4: The editor's draft holds the targets; Drop replaces BT cap
+## Task 5: The editor's draft holds the targets; Drop replaces BT cap
 
 **Files:**
 
@@ -908,7 +976,7 @@ git commit -m "feat(core): check a profile's targets against each other and the 
 
 **Interfaces:**
 
-- Consumes: `profileTargets`, `turningPoint`, `ProfileTargets` (Task 1), `checkTargets`, `maxDropC` (Task 3), `MILESTONE_CAP_MARGIN_C`, `activeRoaster(roasters: readonly Roaster[]): Roaster | undefined` (`stores/roasters-store.ts`), `useRoasters` (`stores/use-stores.ts`).
+- Consumes: `profileTargets`, `turningPoint`, `ProfileTargets` (Task 2), `checkTargets`, `maxDropC` (Task 4), `MILESTONE_CAP_MARGIN_C`, `activeRoaster(roasters: readonly Roaster[]): Roaster | undefined` (`stores/roasters-store.ts`), `useRoasters` (`stores/use-stores.ts`).
 - Produces:
   - `ProfileDraft` gains `dryEndTime: string; firstCrackTime: string; firstCrackC: string; dropC: string; applied: ProfileTargets` and loses `capC`.
   - `interface DropLimit { maxDropC: number; roasterName: string | undefined }`
@@ -1495,7 +1563,7 @@ export function useProfileDraft({ profile }: ProfileEntry): ProfileDraftState {
 }
 ```
 
-- [ ] **Step 7: Show Drop instead of BT cap in the card (Task 5 replaces this card)**
+- [ ] **Step 7: Show Drop instead of BT cap in the card (Task 6 replaces this card)**
 
 In `apps/desktop/src/renderer/src/screens/profiles/TopValues.tsx` replace lines 5–14:
 
@@ -1606,11 +1674,11 @@ git commit -m "feat(profiles): drop replaces the bt cap field, and the draft che
 
 ---
 
-## Task 5: The Targets card leads the curve
+## Task 6: The Targets card leads the curve; dry end is one value with its step
 
 **Files:**
 
-- Modify: `packages/core/src/index.ts` (the line added in Task 4 for `profile-targets`)
+- Modify: `packages/core/src/index.ts` (the line added in Task 5 for `profile-targets`)
 - Create: `apps/desktop/src/renderer/src/screens/profiles/target-draft.ts`
 - Test: `apps/desktop/src/renderer/src/screens/profiles/target-draft.test.ts`
 - Create: `apps/desktop/src/renderer/src/screens/profiles/TargetFields.tsx`
@@ -1620,8 +1688,8 @@ git commit -m "feat(profiles): drop replaces the bt cap field, and the draft che
 
 **Interfaces:**
 
-- Consumes: `withTargets` (Task 2), `sameTargets`, `profileTargets`, `turningPoint`, `ProfileTargets` (Task 1), `checkTargets` (Task 3), `ProfileDraft`, `DropLimit`, `isStepProfile`, `fromDraft`, `toDraft` (Task 4), `plannedDropS(profile: AutoProfile): number | undefined` (core), `unitReader` (`lib/unit-reader.ts`), `ReadValue`, `NumberField`, `formatClock` (`@roastpilot/ui`).
-- Produces:
+- Consumes: `withTargets` (Task 3), `sameTargets`, `profileTargets`, `turningPoint`, `ProfileTargets` (Task 2), `checkTargets` (Task 4), `ProfileDraft`, `DropLimit`, `isStepProfile`, `fromDraft`, `toDraft` (Task 5), `plannedDropS(profile: AutoProfile): number | undefined` (core), `unitReader` (`lib/unit-reader.ts`), `ReadValue`, `NumberField`, `formatClock` (`@roastpilot/ui`).
+- Produces (`linkDryEnd` serves both profile kinds):
   - `settleTargets(draft: ProfileDraft, base: AutoProfile, limit: DropLimit): ProfileDraft`
   - `linkDryEnd(before: ProfileDraft, after: ProfileDraft): ProfileDraft`
   - `targetPointIndexes(draft: ProfileDraft): ReadonlySet<number>`
@@ -1654,6 +1722,21 @@ import { fromDraft, toDraft, type DropLimit, type ProfileDraft } from './profile
 import { linkDryEnd, settleTargets, targetPointIndexes, targetsSummary } from './target-draft';
 
 const NO_ROASTER: DropLimit = { maxDropC: 232, roasterName: undefined };
+/** Light · Curve's points and development on the fixture's phases (Heat on ends at 150 °C). */
+const LIGHT = {
+  ...CURVE,
+  devTimeS: 105,
+  curve: [
+    { tS: 0, c: 180 },
+    { tS: 75, c: 87 },
+    { tS: 185, c: 110 },
+    { tS: 305, c: 150 },
+    { tS: 379, c: 165 },
+    { tS: 477, c: 180 },
+    { tS: 558, c: 190 },
+    { tS: 663, c: 197 },
+  ],
+};
 const curve = () => toDraft(CURVE, 'c');
 const settle = (draft: ProfileDraft) => settleTargets(draft, CURVE, NO_ROASTER);
 
@@ -1706,7 +1789,8 @@ describe('settleTargets', () => {
   });
 
   it('reads the targets off the curve again when a hand-set point moves', () => {
-    const moved = settle(movePoint(curve(), CURVE, 0, { t: 90, v: 90 }));
+    const draft = curve();
+    const moved = settle(movePoint(draft, CURVE, 0, { t: 90, v: 90 }));
     expect(moved.firstCrackC).toBe('183.5');
     expect(moved.applied.firstCrack).toEqual({ tS: 510, c: 183.5 });
     expect(moved.points[0]).toEqual({ time: '1:30', c: '90' });
@@ -1741,6 +1825,39 @@ describe('linkDryEnd', () => {
     expect(linkDryEnd(cleared, { ...cleared, dryEndC: '1' }).steps[0]?.endC).toBe('1');
   });
 
+  it('links a curve profile’s dry end to its step too, and the curve follows', () => {
+    const before = toDraft(LIGHT, 'c');
+    const linked = linkDryEnd(before, { ...before, dryEndC: '155' });
+    const settled = settleTargets(linked, LIGHT, NO_ROASTER);
+    expect(settled.steps[0]).toMatchObject({ name: 'Heat on', endC: '155' });
+    expect(settled.points).toEqual([
+      { time: '1:15', c: '88.2' },
+      { time: '3:05', c: '113' },
+      { time: '5:05', c: '155' },
+      { time: '6:19', c: '168.1' },
+      { time: '7:57', c: '181.3' },
+      { time: '9:18', c: '190' },
+      { time: '11:03', c: '197' },
+    ]);
+  });
+
+  it('sets a curve profile’s dry end from its step, and the curve follows', () => {
+    const before = toDraft(LIGHT, 'c');
+    const after = {
+      ...before,
+      steps: before.steps.map((s, i) => (i === 0 ? { ...s, endC: '148' } : s)),
+    };
+    const settled = settleTargets(linkDryEnd(before, after), LIGHT, NO_ROASTER);
+    expect(settled.dryEndC).toBe('148');
+    expect(settled.points[2]).toEqual({ time: '5:05', c: '148' });
+  });
+
+  it('links nothing when no step ends at dry end', () => {
+    const before = toDraft({ ...STEPS, dryEndC: 152 }, 'c');
+    const after = { ...before, dryEndC: '155' };
+    expect(linkDryEnd(before, after)).toBe(after);
+  });
+
   it('links nothing when the steps were moved', () => {
     const before = steps();
     const moved = { ...before, steps: [...before.steps].reverse() };
@@ -1757,21 +1874,7 @@ describe('targetPointIndexes', () => {
 
 describe('targetsSummary', () => {
   it('says a curve profile’s targets in one line, Total last', () => {
-    const light = {
-      ...CURVE,
-      devTimeS: 105,
-      curve: [
-        { tS: 0, c: 180 },
-        { tS: 75, c: 87 },
-        { tS: 185, c: 110 },
-        { tS: 305, c: 150 },
-        { tS: 379, c: 165 },
-        { tS: 477, c: 180 },
-        { tS: 558, c: 190 },
-        { tS: 663, c: 197 },
-      ],
-    };
-    expect(targetsSummary(toDraft(light, 'c'), 663)).toBe(
+    expect(targetsSummary(toDraft(LIGHT, 'c'), 663)).toBe(
       '180 °C charge · dry end 5:05 at 150 °C · first crack 9:18 at 190 °C · 1:45 development · drop at 197 °C · 11:03',
     );
   });
@@ -1808,7 +1911,7 @@ import { unitReader } from '../../lib/unit-reader';
 import { isStepProfile, type DropLimit, type ProfileDraft } from './profile-draft';
 
 // Targets lead the curve (docs/spec/roast-control.md): a curve profile's points follow its target
-// cells; a step profile's dry end is one value with the step that ends there.
+// cells; on either kind, dry end is one value with the step that ends there.
 
 /** A curve profile's target cells read to °C and seconds; undefined while one isn't readable yet. */
 function typedTargets(draft: ProfileDraft): ProfileTargets | undefined {
@@ -1903,9 +2006,9 @@ export function settleTargets(
 }
 
 /**
- * A step profile's dry end and the step that ends at it (its Ends cell reads the same as Dry end)
- * as one value: an edit to either sets both. After steps were added, removed or moved, nothing is
- * linked for that edit.
+ * A profile's dry end and the step that ends at it (its Ends cell reads the same as Dry end) as
+ * one value, on step and curve profiles alike: an edit to either sets both. With no such step, Dry
+ * end is only itself. After steps were added, removed or moved, nothing is linked for that edit.
  */
 export function linkDryEnd(before: ProfileDraft, after: ProfileDraft): ProfileDraft {
   const index = before.steps.findIndex((step) => step.endC.trim() === before.dryEndC.trim());
@@ -1963,7 +2066,7 @@ export function targetsSummary(draft: ProfileDraft, totalS: number | undefined):
 - [ ] **Step 5: Run it to see it pass**
 
 Run: `corepack pnpm exec vitest run apps/desktop/src/renderer/src/screens/profiles/target-draft.test.ts`
-Expected: PASS, 13 tests.
+Expected: PASS, 16 tests.
 
 - [ ] **Step 6: Write the failing screen tests**
 
@@ -2009,6 +2112,29 @@ describe('targets lead the curve', () => {
     expect(screen.getByRole('textbox', { name: 'Heat on end temperature' })).toHaveValue('155');
     await edit('Heat on end temperature', '148');
     expect(screen.getByRole('textbox', { name: 'Dry end' })).toHaveValue('148');
+  });
+
+  it("a curve profile's dry end moves its step's end and its point too", async () => {
+    const { api } = openCurve();
+    await edit('Dry end temp', '155');
+    expect(screen.getByRole('textbox', { name: 'Heat on end temperature' })).toHaveValue('155');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const [heatOn] = MY_CURVE.phases.slice(1);
+    expect(api.saveProfile).toHaveBeenCalledWith({
+      ...MY_CURVE,
+      dryEndC: 155,
+      // The turning point, 64/305 of the way to dry end, lifts 64/305 × 5 °C; first crack gets a point.
+      curve: [
+        { tS: 0, c: 180 },
+        { tS: 64, c: 93 },
+        { tS: 305, c: 155 },
+        { tS: 510, c: 183.3 },
+        { tS: 600, c: 197 },
+      ],
+      phases: MY_CURVE.phases.map((phase) =>
+        phase === heatOn ? { ...phase, next: { on: 'bt', c: 155, backupS: 390 } } : phase,
+      ),
+    });
   });
 
   it("says the roaster's limit on Drop", async () => {
@@ -2193,10 +2319,11 @@ export function ProfileEditor({
   if (valid && valid !== shown) setShown(valid);
   const preview = useMemo(() => profilePreview(shown), [shown]);
   const totalS = plannedDropS(shown);
-  // Targets lead (docs/spec/roast-control.md): a curve profile's points follow them; a step
-  // profile's dry end is one value with the step that ends there.
+  // Targets lead (docs/spec/roast-control.md): dry end is one value with the step that ends there,
+  // and a curve profile's points follow the targets.
   const edit = (next: ProfileDraft) => {
-    change(steps ? linkDryEnd(draft, next) : settleTargets(next, entry.profile, limit));
+    const linked = linkDryEnd(draft, next);
+    change(steps ? linked : settleTargets(linked, entry.profile, limit));
   };
   const curveDrag =
     valid && !readOnly && !steps
@@ -2300,7 +2427,7 @@ git commit -m "feat(profiles): targets lead the curve, and dry end is one value 
 
 ---
 
-## Task 6: RoastChart draws a level line
+## Task 7: RoastChart draws a level line
 
 **Files:**
 
@@ -2547,7 +2674,7 @@ git commit -m "feat(ui): a level line aid on the roast chart, for the bt cap" -m
 
 ---
 
-## Task 7: The preview draws every target
+## Task 8: The preview draws every target
 
 **Files:**
 
@@ -2559,7 +2686,7 @@ git commit -m "feat(ui): a level line aid on the roast chart, for the bt cap" -m
 
 **Interfaces:**
 
-- Consumes: `profileTargets`, `turningPoint` (Task 1), `phaseBandEdges` (core), `LevelLineLayer` via `ChartAid` (Task 6), `PhaseBand` (`@roastpilot/ui`).
+- Consumes: `profileTargets`, `turningPoint` (Task 2), `phaseBandEdges` (core), `LevelLineLayer` via `ChartAid` (Task 7), `PhaseBand` (`@roastpilot/ui`).
 - Produces:
   - `phaseBandList(edges: { dryEndC: number; firstCrackC: number | undefined }): PhaseBand[]`
   - `profilePreview(profile: AutoProfile): { layers: LineLayer[]; aids: ChartAid[]; markers: ChartMarker[] }`
@@ -2818,7 +2945,7 @@ git commit -m "feat(profiles): the preview marks every target, its phase bands a
 
 ---
 
-## Task 8: Fine-tune curve, with the target points locked
+## Task 9: Fine-tune curve, with the target points locked
 
 **Files:**
 
@@ -2830,7 +2957,7 @@ git commit -m "feat(profiles): the preview marks every target, its phase bands a
 
 **Interfaces:**
 
-- Consumes: `targetPointIndexes` (Task 5), `reader()` (`lib/draft-reader.ts`), `movePoint` (unchanged).
+- Consumes: `targetPointIndexes` (Task 6), `reader()` (`lib/draft-reader.ts`), `movePoint` (unchanged).
 - Produces:
   - `addPoint(draft: ProfileDraft): ProfileDraft` — now before drop.
   - `CurvePointsTable(props: { draft: ProfileDraft; errors: DraftErrors; locked: ReadonlySet<number>; readOnly: boolean; onChange: (next: ProfileDraft) => void })`
@@ -2854,7 +2981,7 @@ In `apps/desktop/src/renderer/src/screens/profiles/ProfilesScreen.test.tsx`:
 
 - In `a curve profile has curve points and no durations`, change `{ name: 'Curve points' }` to `{ name: 'Fine-tune curve' }`.
 - In `shows the preview right under the top values, then the steps, then the curve points`, change the expected list to `['Profile', 'Targets', 'Preview', 'Steps', 'Fine-tune curve']`.
-- Inside `describe('targets lead the curve', ...)` (Task 5) add:
+- Inside `describe('targets lead the curve', ...)` (Task 6) add:
 
 ```tsx
 it('Fine-tune curve starts folded, even in Edit, and locks the points the targets set', async () => {
@@ -3089,7 +3216,7 @@ git commit -m "feat(profiles): curve points fold into fine-tune curve, target po
 
 ---
 
-## Task 9: Specs, design system, changelog, screenshots, full check
+## Task 10: Specs, design system, changelog, screenshots, full check
 
 **Files:**
 
@@ -3102,6 +3229,8 @@ git commit -m "feat(profiles): curve points fold into fine-tune curve, target po
 **Interfaces:** none (documentation).
 
 - [ ] **Step 1: roast-control.md**
+
+In `## Built-in Skywalker profiles`, replace `- A step profile's dashed curve comes from its steps: charge, the turning point, each step's end at its planned time, then the BT cap at the planned drop.` with `- A step profile's dashed curve comes from its steps: charge, the turning point, each step's end at its planned time, then the drop temperature (the BT cap − 3 °C) at the planned drop.`
 
 Insert before `### Milestone builder (milestone 8)`:
 
@@ -3118,14 +3247,15 @@ roasts' copies of their profile and profile files read it as before.
 | Dry end     | where the smooth curve first reaches `dryEndC` after the turning point | `dryEndC` and the dry-end point                 |
 | First crack | the curve at drop − `devTimeS`                                         | the first-crack point; development is kept      |
 | Development | `devTimeS`                                                             | `devTimeS` and the drop point's time            |
-| Drop        | the last point (a step profile: the cap − 3 °C)                        | the last point's temp, and the cap: drop + 3 °C |
+| Drop        | the planned curve's last point (a step profile's: the cap − 3 °C)      | the last point's temp, and the cap: drop + 3 °C |
 | Total       | first crack + development (shown, not edited)                          | –                                               |
 
 - **Stretching:** the targets split the curve into charge → dry end → first crack → drop. A point between two targets keeps its share of the way between them in time, and in temperature when it lies between theirs; a point outside their temperatures (the turning point, below charge and dry end) moves with them by its share of the time. On Light · Curve, First crack 9:18 → 8:30 moves 6:19 165 °C to 6:05 and 7:57 180 °C to 7:24, and drop to 10:15; Development 1:45 → 0:45 moves drop to 10:03; Charge 180 → 190 °C lifts the turning point from 87 to 94.5 °C.
 - **Missing points:** where a profile has no point at dry end or first crack, the first target edit puts one in, read off the curve, so its shape stays. A hand-set point that would round onto a target's second gives way.
 - **The cap** is drop + 3 °C, set when Drop changes; a saved cap set otherwise is kept until then.
 - **Checks**, one line next to the field, Save waiting until there are none: dry end after the turning point and before first crack; temperatures rising from dry end to first crack to drop; development 0:30–10:00 and a total of at most 18:00 (on Development); charge 100–230 °C; the cap at most 235 °C and 5 °C under the roaster's max temperature, said on Drop ("At most 232 °C on Skywalker").
-- **Step profiles:** the targets are read off the planned curve. Dry end is one value with the step whose end temperature is the same (Heat on on Light · Steps): change either and both change; with no such step, Dry end sets only the dry-end temperature. Development and Drop set the planned drop; the steps keep their own times, which are backups, not targets.
+- **Dry end and its step:** on step and curve profiles alike, Dry end is one value with the step whose end temperature is the same (Heat on, on Light · Steps and Light · Curve): change either and both change, and on a curve profile the dry-end point moves too. With no such step, Dry end sets only the dry-end temperature.
+- **Step profiles:** the targets are read off the planned curve, which ends at the drop (the cap − 3 °C). Development and Drop set the planned drop; the steps keep their own times, which are backups, not targets.
 - **The turning point** is not a target: it follows charge and batch, and is drawn where the curve is lowest.
 ```
 
@@ -3134,7 +3264,7 @@ roasts' copies of their profile and profile files read it as before.
 Replace the bullet starting `- Top values: charge temp, dry-end temp, development time, BT cap, and "Tuned for"` with:
 
 ```md
-- **Targets** ([roast-control.md](roast-control.md#targets-lead-the-curve)): a curve profile's Targets card has Charge temp, Dry end and Dry end temp, First crack and First crack temp, Development, Drop and Total (first crack + development, shown, not edited), then "Tuned for" (g, hint "Batch size"): the batch the profile was tuned for. A step profile's has Charge temp, Dry end (a temperature, one value with the step that ends there), Development, Drop and Total (its planned drop). There is no BT cap field: the cap is drop + 3 °C. Each edit reshapes the curve as you type.
+- **Targets** ([roast-control.md](roast-control.md#targets-lead-the-curve)): a curve profile's Targets card has Charge temp, Dry end and Dry end temp, First crack and First crack temp, Development, Drop and Total (first crack + development, shown, not edited), then "Tuned for" (g, hint "Batch size"): the batch the profile was tuned for. A step profile's has Charge temp, Dry end (a temperature), Development, Drop and Total (its planned drop). On both kinds Dry end is one value with the step that ends there. There is no BT cap field: the cap is drop + 3 °C. Each edit reshapes the curve as you type.
 ```
 
 In the Steps table bullet, replace `a curve profile has end temp, heat estimate, fan and backup time, plus a table of curve points (time, temp).` with `a curve profile has end temp, heat estimate, fan and backup time; its curve points are in the Fine-tune curve card.`
@@ -3177,8 +3307,8 @@ Under `## [Unreleased]` add:
   crack, development and drop, with Total beside them, and the curve follows as you type. Change
   development and drop moves; change first crack and the points between it and dry end stretch to
   keep their place. The BT cap is drop + 3 °C, drawn on the preview with charge, the turning
-  point, dry end, first crack, drop and the phase bands. On a step profile, dry end is one value
-  with the step that ends there. Curve points fold away into Fine-tune curve, where the target
+  point, dry end, first crack, drop and the phase bands; a step profile's dashed curve now ends at
+  its drop, not its cap. Dry end is one value with the step that ends there. Curve points fold away into Fine-tune curve, where the target
   points are locked.
 ```
 
@@ -3205,27 +3335,27 @@ git commit -m "docs: profile targets lead the curve in the specs, design system 
 
 **Spec coverage** (design section → task):
 
-- Targets lead; six values; Total shown → Tasks 4, 5 (`TargetFields`, `ReadValue` Total).
-- Turning point not a target, drawn → Task 1 (`turningPoint`), Task 7 (TP marker).
-- Cap automatic = drop + 3, drawn → Task 4 (`fromDraft` cap), Task 2 (`withTargets`), Tasks 6–7 (level line "Cap 200 °C").
-- Hand-set points stretch → Task 2 (`stretched`, `reshaped`), Task 5 (`settleTargets`).
-- Curve points folded as "Fine-tune curve", closed by default, open state kept → Task 8 (`profile.curve` key kept, not in the Edit list; `DEFAULT_OPEN_CARDS` already leaves it out).
-- Step profiles link dry end; Development and Drop set the planned drop → Task 4 (cap from Drop), Task 5 (`linkDryEnd`); planned drop time already follows `devTimeS` via `plannedCurve`.
-- Option B, no schema/migration, Auto unchanged → no file under `packages/shared/src/profile*.ts`, `packages/storage` or `packages/core/src/auto` changes.
-- Folded summary text → Task 5 (`targetsSummary`, tested with the design's exact string).
-- Reading targets (charge, drop, first crack at drop − devTimeS, dry end where the curve first reaches `dryEndC` after TP) → Task 1.
-- Inserting a missing dry-end / first-crack point on first edit, shape unchanged → Task 2 (two tests, shape within 0.5 °C).
-- Edit examples: Development 1:45 → 0:45 (drop 10:03, 197 °C), First crack 9:18 → 8:30 (6:19 → 6:05, drop 10:15), Drop 197 → 202 (cap 205), Charge 180 → 190 (TP lifts) → Task 2 tests with exact numbers.
-- Checks (order, rising temps, development 0:30–10:00, total ≤ 18:00, charge 100–230, roaster limit on Drop) → Task 3; shown on the field and blocking Save → Tasks 4, 5.
-- Preview: charge, TP, bands, dry end, first crack, drop lines, cap line; redraws as you type → Tasks 6, 7.
-- Step-profile Targets card fields and chart markers → Tasks 5, 7.
-- Fine-tune locked target points "Set in Targets"; dragging within neighbours → Task 8.
-- Units in core: `profileTargets`, `withTargets` → Tasks 1, 2 (step linking is in the editor draft, see Decisions).
-- Testing: core round trip (`toBe` same profile), examples, insertion, checks; UI: Development reshapes Total and the saved curve, a check blocks Save, Fine-tune closed with locked points → Tasks 1–5, 8. Roast controller tests untouched.
+- Targets lead; six values; Total shown → Tasks 5, 6 (`TargetFields`, `ReadValue` Total).
+- Turning point not a target, drawn → Task 2 (`turningPoint`), Task 8 (TP marker); its lift with charge (87 → 94.5 °C) is user-approved and tested in Task 3.
+- Cap automatic = drop + 3, drawn → Task 5 (`fromDraft` cap), Task 3 (`withTargets`), Tasks 7 and 8 (level line "Cap 200 °C").
+- Hand-set points stretch → Task 3 (`stretched`, `reshaped`), Task 6 (`settleTargets`).
+- Curve points folded as "Fine-tune curve", closed by default, open state kept → Task 9 (`profile.curve` key kept, not in the Edit list; `DEFAULT_OPEN_CARDS` already leaves it out).
+- Dry end is one value with its step on both kinds → Task 6 (`linkDryEnd` wired for both; draft tests on Light · Steps and Light · Curve, screen tests on both). Development and Drop set the planned drop → Task 5 (cap from Drop); a step profile's planned curve ends at the drop → Task 1.
+- Option B, no schema/migration, Auto unchanged → nothing in `packages/shared/src/profile*.ts` or `packages/storage` changes; in `packages/core/src/auto` only `steps-curve.ts`, which Auto doesn't read.
+- Folded summary text → Task 6 (`targetsSummary`, tested with the design's exact string).
+- Reading targets (charge, drop, first crack at drop − devTimeS, dry end where the curve first reaches `dryEndC` after TP) → Task 2.
+- Inserting a missing dry-end / first-crack point on first edit, shape unchanged → Task 3 (two tests, shape within 0.5 °C).
+- Edit examples: Development 1:45 → 0:45 (drop 10:03, 197 °C), First crack 9:18 → 8:30 (6:19 → 6:05, drop 10:15), Drop 197 → 202 (cap 205), Charge 180 → 190 (TP 87 → 94.5) → Task 3 tests with exact numbers.
+- Checks (order, rising temps, development 0:30–10:00, total ≤ 18:00, charge 100–230, roaster limit on Drop) → Task 4; shown on the field and blocking Save → Tasks 5, 6.
+- Preview: charge, TP, bands, dry end, first crack, drop lines, cap line; redraws as you type → Tasks 7, 8; the step preview's dashed curve ends at the drop → Task 1.
+- Step-profile Targets card fields and chart markers → Tasks 6, 8.
+- Fine-tune locked target points "Set in Targets"; dragging within neighbours → Task 9.
+- Units in core: `profileTargets`, `withTargets` → Tasks 2, 3 (the dry-end link is in the editor draft, see Decisions).
+- Testing: core round trip (`toBe` same profile), examples, insertion, checks; UI: Development reshapes Total and the saved curve, a check blocks Save, dry end links on both kinds, Fine-tune closed with locked points → Tasks 1–6, 9. Roast controller tests untouched; Task 1 Step 4 runs every `plannedCurve` caller's tests.
 - Out of scope respected: no Auto change, milestone builder untouched, no batch scaling.
 
 **Placeholder scan:** no TBD/TODO; every code step has full code; every test step has full test code, the command and the expected failure; every commit has its exact command.
 
-**Name consistency:** `ProfileTargets`, `profileTargets`, `turningPoint`, `sameTargets`, `tenthC` (Task 1); `withTargets` (Task 2); `checkTargets`, `maxDropC`, `TargetField`, `TargetIssue`, `TargetLimits` (Task 3); `DropLimit`, `ProfileDraft.{dryEndTime, firstCrackTime, firstCrackC, dropC, applied}` (Task 4); `settleTargets`, `linkDryEnd`, `targetPointIndexes`, `targetsSummary`, `TargetFields` (Task 5); `LevelLineLayer`, `drawLevelLines` (Task 6); `phaseBandList`, `profilePreview` returning `{ layers, aids, markers }` (Task 7); `CurvePointsTable` `locked` prop (Task 8). Cell keys (`chargeC`, `dryEndTime`, `dryEndC`, `firstCrackTime`, `firstCrackC`, `devTime`, `dropC`) are the same in `TargetField`, `TARGET_KEYS`, `TargetFields` and the error map. Index exports appear in the task that first uses them (Task 4: `checkTargets`, `maxDropC`, `profileTargets`, `turningPoint`, `ProfileTargets`; Task 5: `sameTargets`, `withTargets`), so knip passes at every commit.
+**Name consistency:** `plannedCurve` (Task 1, signature unchanged); `ProfileTargets`, `profileTargets`, `turningPoint`, `sameTargets`, `tenthC` (Task 2); `withTargets` (Task 3); `checkTargets`, `maxDropC`, `TargetField`, `TargetIssue`, `TargetLimits` (Task 4); `DropLimit`, `ProfileDraft.{dryEndTime, firstCrackTime, firstCrackC, dropC, applied}` (Task 5); `settleTargets`, `linkDryEnd`, `targetPointIndexes`, `targetsSummary`, `TargetFields` (Task 6); `LevelLineLayer`, `drawLevelLines` (Task 7); `phaseBandList`, `profilePreview` returning `{ layers, aids, markers }` (Task 8); `CurvePointsTable` `locked` prop (Task 9). Cell keys (`chargeC`, `dryEndTime`, `dryEndC`, `firstCrackTime`, `firstCrackC`, `devTime`, `dropC`) are the same in `TargetField`, `TARGET_KEYS`, `TargetFields` and the error map. Index exports appear in the task that first uses them (Task 5: `checkTargets`, `maxDropC`, `profileTargets`, `turningPoint`, `ProfileTargets`; Task 6: `sameTargets`, `withTargets`), so knip passes at every commit.
 
-**Numbers checked:** the core and draft-level expectations (Tasks 1–5, 7) were computed by running this plan's code against copies of the repo's `monotone-curve.ts` and `steps-curve.ts` and the renderer test fixtures, with vitest and a strict `tsc` (repo `tsconfig.base.json`) passing.
+**Numbers checked:** the core and draft-level expectations (Tasks 1–6, 8) were computed by running this plan's code, with the Task 1 `plannedCurve`, against copies of the repo's `monotone-curve.ts`, `steps-curve.ts` and the renderer test fixtures, with vitest and a strict `tsc` (repo `tsconfig.base.json`) passing.
