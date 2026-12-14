@@ -7,6 +7,8 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-14
+
 ### Changed
 
 - **A clearer profile suggestion on the Roast screen:** it no longer offers the default profile as
