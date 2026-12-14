@@ -80,6 +80,7 @@ export class AutoPilot {
       phaseName: this.#drive.run?.phaseName ?? null,
       nextPhaseAtC: this.#drive.run?.nextPhaseAtC ?? null,
       stallTripped: this.#drive.run?.stallTripped ?? false,
+      addingHeat: this.#drive.run?.addingHeat ?? false,
       preheatHold: this.#drive.preheat?.hold ?? null,
     };
   }

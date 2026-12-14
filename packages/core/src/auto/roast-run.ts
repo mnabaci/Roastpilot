@@ -88,6 +88,16 @@ export class RoastRun {
     return this.#stallTripped;
   }
 
+  /** The heater sent last is above the running phase's estimate: Auto is adding heat of its own. */
+  get addingHeat(): boolean {
+    const estimatePct = this.#profile.phases[this.#index]?.heat.pct;
+    return (
+      estimatePct !== undefined &&
+      this.#lastHeaterPct !== undefined &&
+      this.#lastHeaterPct > estimatePct
+    );
+  }
+
   /**
    * Resume auto: the phase's heat control starts over from the live reading. The heater worked out
    * while stopped never reached the roaster; the heater it reports, `heaterNowPct`, did. A curve

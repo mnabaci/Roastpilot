@@ -107,6 +107,22 @@ describe('RoastRun', () => {
     expect(at(125)).toBe(89.5);
   });
 
+  it('is adding heat only while the heater is above its step estimate', () => {
+    const run = new RoastRun(CURVES, TUNING, 0);
+    const at = curveTick(run);
+    expect(run.addingHeat).toBe(false);
+    for (let s = 1; s <= 60; s++) at(s);
+    // On Heat on's 85 % estimate: nothing added.
+    expect(run.addingHeat).toBe(false);
+    for (let s = 61; s < 125; s++) at(s);
+    run.restartControl(30);
+    at(125);
+    expect(run.addingHeat).toBe(false);
+    run.restartControl(90);
+    at(126);
+    expect(run.addingHeat).toBe(true);
+  });
+
   it.each([Number.NaN, Number.POSITIVE_INFINITY, undefined])(
     'a heater reading of %s counts as none: the estimate',
     (reading) => {

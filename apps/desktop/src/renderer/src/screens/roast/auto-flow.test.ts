@@ -79,10 +79,18 @@ describe('autoFlowStep', () => {
     );
   });
 
-  it('says the stall guard is adding heat', () => {
-    const status = { ...ON, phaseName: 'Maillard', stallTripped: true };
+  it('says the stall guard is adding heat only while Auto adds it', () => {
+    const status = { ...ON, phaseName: 'Maillard', stallTripped: true, addingHeat: true };
     expect(autoFlowStep(ROASTING, status, PROFILE)?.hint).toBe(
-      'Step: Maillard · RoR low · more heat',
+      'Step: Maillard · RoR low · adding heat',
+    );
+  });
+
+  it('says the stall guard is watching while the heater stays on its estimate', () => {
+    // Roast 19: RoR 6 against an aim of 5, so the heater stayed at the step's 35 %.
+    const status = { ...ON, phaseName: 'To first crack', stallTripped: true, addingHeat: false };
+    expect(autoFlowStep(ROASTING, status, PROFILE)?.hint).toBe(
+      'Step: To first crack · RoR falling · watching it',
     );
   });
 

@@ -104,7 +104,7 @@ A roast that loses its RoR before first crack stalls: in roast 6 (2026-11-04) th
 - **Heat first, fan last:** near first crack the drum fills with smoke, and heat is what drives RoR, so the fan keeps its plan while the heater does the work.
 - **Heater:** in `target` and `follow` phases the correction may go up to +30% instead of +20%.
 - **Fan, only when heat is spent:** once the heater has been at its limit (the +30%, or 100%) for 30 s and the guard is still tripped, planned increases wait and the fan steps down 5% at once, then every 30 s, to at most 20% below the plan. After it clears, it steps back up 5% every 30 s to the plan.
-- **On screen:** the flow panel says "RoR low · more heat", and each trip and clear is logged and saved as an event.
+- **On screen:** the flow panel says "RoR low · adding heat" while the heater is above its step's estimate, and "RoR falling · watching it" while it isn't (RoR still at or above its aim, so the PID adds nothing: roast 19, 2026-12-14, read "more heat" at RoR 6 against an aim of 5 with the heater on its 35 % estimate); and each trip and clear is logged and saved as an event.
 - An output you set by hand stays yours. The temperature safety limits apply as ever. After your first-crack tap there is no guard: a low RoR is normal there (roast 7 fell to 2.4).
 - 5 °C/min, 60 s, 30 s, 5%, 20% and +30% are starting values, tuned with the profile on real roasts.
 

@@ -112,7 +112,13 @@ function roastHint(
 ): string {
   // "Step", so the profile's step names can't pass for the roast's phases.
   const name = status.phaseName === null ? 'Auto' : `Step: ${status.phaseName}`;
-  if (status.stallTripped) return `${name} · RoR low · more heat`;
+  // Honest about what Auto does: the guard only lets the correction add more, and the PID adds
+  // nothing while RoR is still at or above its aim.
+  if (status.stallTripped) {
+    return status.addingHeat
+      ? `${name} · RoR low · adding heat`
+      : `${name} · RoR falling · watching it`;
+  }
   if (developmentS !== undefined) {
     const leftS = Math.max(0, profile.devTimeS - developmentS);
     return `${name} · drops in ${formatClock(leftS)} or at ${formatPlainTemp(profile.capC, unit)}`;

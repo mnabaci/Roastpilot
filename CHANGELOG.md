@@ -15,6 +15,8 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ### Fixed
 
+- **A clearer Auto line when RoR runs low:** it says 'adding heat' only while Auto is adding it, and
+  'watching it' while RoR is still at or above its aim.
 - **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in
   the middle of a roast, which paused the app long enough to trip the lost-connection safety stop.
   Roastpilot now asks when it opens, and AI helpers wait until the roast ends.
