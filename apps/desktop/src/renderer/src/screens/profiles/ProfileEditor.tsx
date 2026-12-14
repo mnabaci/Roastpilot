@@ -12,7 +12,7 @@ import { ProfileHeader } from './ProfileHeader';
 import { isStepProfile, stepName, type DraftErrors, type ProfileDraft } from './profile-draft';
 import { profilePreview } from './profile-preview';
 import { StepsTable } from './StepsTable';
-import { linkDryEnd, settleTargets, targetsSummary } from './target-draft';
+import { linkDryEnd, settleTargets, targetPointIndexes, targetsSummary } from './target-draft';
 import { TargetFields } from './TargetFields';
 import { useProfileDraft } from './use-profile-draft';
 
@@ -65,16 +65,24 @@ export function ProfileEditor({
     const linked = linkDryEnd(draft, next);
     change(steps ? linked : settleTargets(linked, entry.profile, limit));
   };
+  const targetPoints = targetPointIndexes(draft);
+  // Only hand-set points drag: dry end, first crack and drop move with the Targets card.
+  const handSet = draft.points.flatMap((_, i) => (targetPoints.has(i) ? [] : [i]));
   const curveDrag =
     valid && !readOnly && !steps
       ? {
-          points: valid.curve.slice(1).map((p) => ({ t: p.tS, v: p.c })),
-          onMove: (index: number, to: { t: number; v: number }) => {
-            edit(movePoint(draft, valid, index, to));
+          points: handSet.flatMap((i) => {
+            const point = valid.curve[i + 1];
+            return point ? [{ t: point.tS, v: point.c }] : [];
+          }),
+          onMove: (k: number, to: { t: number; v: number }) => {
+            const index = handSet[k];
+            if (index !== undefined) edit(movePoint(draft, valid, index, to));
           },
         }
       : undefined;
-  const cards = useRecordCards(!readOnly, ['profile.values', 'profile.steps', 'profile.curve']);
+  // Fine-tune curve stays folded on Edit: the Targets card is where a curve is shaped.
+  const cards = useRecordCards(!readOnly, ['profile.values', 'profile.steps']);
   const card = (key: string, title: string, summary: string, problem: boolean, body: ReactNode) => (
     <CollapsibleCard
       title={title}
@@ -132,15 +140,21 @@ export function ProfileEditor({
       {steps ? (
         stepsCard
       ) : (
-        // Steps and curve points side by side, Steps the wider; stacked in a narrower window.
+        // Steps and Fine-tune curve side by side, Steps the wider; stacked in a narrower window.
         <div className="grid items-start gap-4 xl:grid-cols-3">
           <div className="xl:col-span-2">{stepsCard}</div>
           {card(
             'profile.curve',
-            'Curve points',
+            'Fine-tune curve',
             `${String(draft.points.length)} points`,
             hasError(errors, (k) => k.startsWith('points.')),
-            <CurvePointsTable draft={draft} errors={errors} readOnly={readOnly} onChange={edit} />,
+            <CurvePointsTable
+              draft={draft}
+              errors={errors}
+              locked={targetPoints}
+              readOnly={readOnly}
+              onChange={edit}
+            />,
           )}
         </div>
       )}

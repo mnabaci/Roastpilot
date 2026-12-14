@@ -217,6 +217,15 @@ describe('what the draft refuses', () => {
 });
 
 describe('adding and removing', () => {
+  it('adds a point before drop, halfway from the one before', () => {
+    expect(addPoint(toDraft(CURVE, 'c')).points).toEqual([
+      { time: '1:04', c: '92' },
+      { time: '5:05', c: '150' },
+      { time: '7:33', c: '174' },
+      { time: '10:00', c: '197' },
+    ]);
+  });
+
   it('adds a step before the last, halfway up', () => {
     const added = addStep(steps());
     expect(added.steps.map((s) => s.name)).toEqual(['Heat on', 'New step', 'Development']);

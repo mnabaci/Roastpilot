@@ -399,6 +399,21 @@ describe('ProfilesScreen', () => {
       await edit('Drop', '215');
       expect(screen.getByText('At most 212 °C on Skywalker')).toBeInTheDocument();
     });
+
+    it('Fine-tune curve starts folded, even in Edit, and locks the points the targets set', async () => {
+      openCurve();
+      await startEditing();
+      const fineTune = screen.getByRole('button', { name: 'Fine-tune curve' });
+      expect(fineTune).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(fineTune);
+      const card = within(screen.getByRole('region', { name: 'Fine-tune curve' }));
+      expect(card.getByRole('textbox', { name: 'Point 1 time' })).toHaveValue('1:04');
+      expect(card.queryByRole('textbox', { name: 'Point 2 time' })).toBeNull();
+      expect(card.getByLabelText('Point 2 time')).toHaveTextContent('5:05');
+      expect(card.getAllByText('Set in Targets')).toHaveLength(2);
+      expect(card.queryByRole('button', { name: 'Remove point 2' })).toBeNull();
+      expect(card.getByRole('button', { name: 'Remove point 1' })).toBeInTheDocument();
+    });
   });
 
   it('a step profile groups RoR min and max under one header with its unit', () => {
@@ -414,7 +429,7 @@ describe('ProfilesScreen', () => {
   it('a curve profile has curve points and no durations', () => {
     const curve = { profile: { ...CURVE, id: 'custom-c', name: 'My curve' }, builtIn: false };
     open(fakeApi(), [...BUILT_INS, curve], 'custom-c');
-    expect(screen.getByRole('region', { name: 'Curve points' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Fine-tune curve' })).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: /^RoR/ })).toBeNull();
   });
 
@@ -581,7 +596,7 @@ describe('ProfilesScreen', () => {
     const parts = screen
       .getAllByRole('region')
       .map((r) => r.getAttribute('aria-label') ?? r.querySelector('[id]')?.textContent);
-    expect(parts).toEqual(['Profile', 'Targets', 'Preview', 'Steps', 'Curve points']);
+    expect(parts).toEqual(['Profile', 'Targets', 'Preview', 'Steps', 'Fine-tune curve']);
     await startEditing();
     const batch = screen.getByRole('textbox', { name: 'Tuned for' });
     expect(batch).toHaveAccessibleDescription('Batch size');

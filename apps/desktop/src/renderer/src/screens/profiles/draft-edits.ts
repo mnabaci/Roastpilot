@@ -1,5 +1,6 @@
 import { toUnit, type AutoProfile } from '@roastpilot/shared';
 import { formatClock } from '@roastpilot/ui';
+import { reader } from '../../lib/draft-reader';
 import type { ProfileDraft, StepDraft } from './profile-draft';
 
 /** A new step before the last, halfway to it, for you to adjust. */
@@ -40,9 +41,27 @@ export function moveStep(draft: ProfileDraft, from: number, to: number): Profile
   return { ...draft, steps: [...rest.slice(0, to), step, ...rest.slice(to)] };
 }
 
+/**
+ * A new point before drop, halfway in time and temperature from the point before it (charge for
+ * the first), for you to adjust; blank while either isn't readable. Drop stays the last point.
+ */
 export function addPoint(draft: ProfileDraft): ProfileDraft {
-  const last = draft.points.at(-1);
-  return { ...draft, points: [...draft.points, { time: last?.time ?? '', c: last?.c ?? '' }] };
+  const drop = draft.points.at(-1);
+  if (!drop) return { ...draft, points: [{ time: '', c: '' }] };
+  const before = draft.points.at(-2);
+  const read = reader();
+  const fromS = before ? read.clock('from', before.time) : 0;
+  const toS = read.clock('to', drop.time);
+  const fromC = read.number('fromC', before?.c ?? draft.chargeC);
+  const toC = read.number('toC', drop.c);
+  const point =
+    Object.keys(read.errors).length > 0
+      ? { time: '', c: '' }
+      : {
+          time: formatClock(Math.round((fromS + toS) / 2)),
+          c: String(Math.round((fromC + toC) / 2)),
+        };
+  return { ...draft, points: [...draft.points.slice(0, -1), point, drop] };
 }
 
 /**
