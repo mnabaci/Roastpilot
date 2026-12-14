@@ -9,6 +9,7 @@ import {
 import type { RoastState, Settings, TemperatureUnit } from '@roastpilot/shared';
 import type { ChartAid, ChartPoint, LineLayer, PhaseBand } from '@roastpilot/ui';
 import type { HeldView } from '../../stores/roast-view-store';
+import { phaseBandList } from './roast-chart-data';
 
 /** The chart's four aids, as set in Settings › Chart. */
 export type ChartAidSettings = Pick<
@@ -61,21 +62,14 @@ const eventBt = (roast: RoastState, kind: 'dry-end' | 'first-crack') =>
 
 /** Drying, Maillard and development, at the expected temperatures until they happen. */
 function phaseBands(input: RoastViewInput): PhaseBand[] {
-  const { dryEndC, firstCrackC } = phaseBandEdges({
-    profileDryEndC: input.profileDryEndC,
-    expectedFirstCrackC: input.expectedFirstCrackC,
-    dryEndAtC: eventBt(input.roast, 'dry-end'),
-    firstCrackAtC: eventBt(input.roast, 'first-crack'),
-  });
-  return [
-    { label: 'Drying', toC: dryEndC },
-    {
-      label: 'Maillard',
-      fromC: dryEndC,
-      ...(firstCrackC === undefined ? {} : { toC: firstCrackC }),
-    },
-    ...(firstCrackC === undefined ? [] : [{ label: 'Development', fromC: firstCrackC }]),
-  ];
+  return phaseBandList(
+    phaseBandEdges({
+      profileDryEndC: input.profileDryEndC,
+      expectedFirstCrackC: input.expectedFirstCrackC,
+      dryEndAtC: eventBt(input.roast, 'dry-end'),
+      firstCrackAtC: eventBt(input.roast, 'first-crack'),
+    }),
+  );
 }
 
 /**

@@ -57,7 +57,8 @@ export function SelectField<V extends string>({
   }
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <span className="flex min-w-0 items-center gap-1">
+      {/* A hidden label takes no room: no row of its own, so no gap over the field. */}
+      <span className={cn('flex min-w-0 items-center gap-1', hideLabel && 'contents')}>
         <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-label text-ink-muted'}>
           {label}
         </label>

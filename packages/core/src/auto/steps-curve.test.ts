@@ -35,13 +35,13 @@ const PROFILE: AutoProfile = {
 };
 
 describe('plannedCurve', () => {
-  it('runs charge, turning point, each step, then the cap at the planned drop', () => {
+  it('runs charge, turning point, each step, then the drop at the planned drop, 3 °C under the cap', () => {
     expect(plannedCurve(PROFILE)).toEqual([
       { tS: 0, c: 180 },
       { tS: 64, c: 92 },
       { tS: 305, c: 150 },
       { tS: 399, c: 191 },
-      { tS: 489, c: 200 },
+      { tS: 489, c: 197 },
     ]);
   });
 

@@ -55,7 +55,7 @@ Each phase:
 - Charge temp 180 °C. Dry end at BT 150 °C. Drop at 1:45 after first crack (about 15.5 % development; roast 7 dropped at 1:31, 13.8 %), or at BT 200 °C, whichever comes first.
 - Curve points, from roast 7 (2026-11-04) with its start where Auto roasts 15–17 turned: 0:00 180 °C, 1:15 87 °C (turning point), 3:05 110 °C, 5:05 150 °C, 6:19 165 °C, 7:57 180 °C, 9:18 190 °C, 11:03 197 °C.
 - Drum at 100% throughout to agitate the beans.
-- A step profile's dashed curve comes from its steps: charge, the turning point, each step's end at its planned time, then the BT cap at the planned drop.
+- A step profile's dashed curve comes from its steps: charge, the turning point, each step's end at its planned time, then the drop temperature (the BT cap − 3 °C) at the planned drop.
 - Every planned curve, curve or step, is one smooth monotone curve through its points: exact at each point, flat at the turning point, the same on the chart, in "vs plan" and in what Auto aims for.
 - **From Auto roasts 15–17 (2026-11-08):** each heat estimate is where the PID settled, so a step starts with no correction to make; Heat on got 4:20, as at 4:05 RoR sat at the top of its range and dry end came 5:18–5:31. The last step is "To first crack", not "Development": it starts at 180 °C, and the roast's own Development phase starts at first crack.
 - These numbers come from roasts 6 and 7 and stay marked "needs calibration" until tuned on real roasts: first crack came at 191–193 °C and both roasts dropped near 197 °C.
@@ -119,6 +119,29 @@ Target and follow both handle room conditions: outdoors or on a heat-soaked roas
 5. **Import from Artisan:** load an `.alog` roast as the curve (an `Importer`), marked "needs calibration" if it came from another roaster.
 
 A curve profile is usually: a fixed soak phase, then one `follow` phase until drop, with the fan on its own schedule.
+
+### Targets lead the curve
+
+You set a profile's targets and its curve follows (the Profiles screen's Targets card). Nothing new
+is saved: a profile keeps its curve points, `devTimeS`, `capC` and `dryEndC`, and Auto, saved
+roasts' copies of their profile and profile files read it as before.
+
+| Target      | Read from the profile                                                  | An edit moves                                   |
+| ----------- | ---------------------------------------------------------------------- | ----------------------------------------------- |
+| Charge      | `chargeC`, the first point                                             | `chargeC` and the first point                   |
+| Dry end     | where the smooth curve first reaches `dryEndC` after the turning point | `dryEndC` and the dry-end point                 |
+| First crack | the curve at drop − `devTimeS`                                         | the first-crack point; development is kept      |
+| Development | `devTimeS`                                                             | `devTimeS` and the drop point's time            |
+| Drop        | the planned curve's last point (a step profile's: the cap − 3 °C)      | the last point's temp, and the cap: drop + 3 °C |
+| Total       | first crack + development (shown, not edited)                          | –                                               |
+
+- **Stretching:** the targets split the curve into charge → dry end → first crack → drop. A point between two targets keeps its share of the way between them in time, and in temperature when it lies between theirs; a point outside their temperatures (the turning point, below charge and dry end) moves with them by its share of the time. On Light · Curve, First crack 9:18 → 8:30 moves 6:19 165 °C to 6:05 and 7:57 180 °C to 7:24, and drop to 10:15; Development 1:45 → 0:45 moves drop to 10:03; Charge 180 → 190 °C lifts the turning point from 87 to 94.5 °C.
+- **Missing points:** where a profile has no point at dry end or first crack, the first target edit puts one in, read off the curve, so its shape stays. A hand-set point that would round onto a target's second gives way.
+- **The cap** is drop + 3 °C, set when Drop changes; a saved cap set otherwise is kept until then.
+- **Checks**, one line next to the field, Save waiting until there are none: dry end after the turning point and before first crack; temperatures rising from dry end to first crack to drop; development 0:30–10:00 and a total of at most 18:00 (on Development); charge 100–230 °C; the cap at most 235 °C and 5 °C under the roaster's max temperature, said on Drop ("At most 232 °C on Skywalker").
+- **Dry end and its step:** on step and curve profiles alike, Dry end is one value with the step whose end temperature is the same (Heat on, on Light · Steps and Light · Curve): change either and both change, and on a curve profile the dry-end point moves too. With no such step, Dry end sets only the dry-end temperature.
+- **Step profiles:** the targets are read off the planned curve, which ends at the drop (the cap − 3 °C). Development and Drop set the planned drop; the steps keep their own times, which are backups, not targets.
+- **The turning point** is not a target: it follows charge and batch, and is drawn where the curve is lowest.
 
 ### Milestone builder (milestone 8)
 

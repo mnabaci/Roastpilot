@@ -7,11 +7,33 @@ import {
   type RoastEvent,
   type RoastState,
 } from '@roastpilot/shared';
-import type { ChartMarker, ChartPoint, LineLayer } from '@roastpilot/ui';
+import type { ChartMarker, ChartPoint, LineLayer, PhaseBand } from '@roastpilot/ui';
 import { breakTimes, channelPoints, rorPoints, smoothed, withBreaks } from './chart-series';
 
 /** The dashed plan is the smooth curve Auto follows, drawn from a point every 5 s. */
 export const PLAN_STEP_S = 5;
+
+/**
+ * Drying, Maillard and development between their edges (`phaseBandEdges`), coolest first; with no
+ * first crack, Maillard runs to the top (docs/spec/ui.md, Phase bands).
+ */
+export function phaseBandList({
+  dryEndC,
+  firstCrackC,
+}: {
+  dryEndC: number;
+  firstCrackC: number | undefined;
+}): PhaseBand[] {
+  return [
+    { label: 'Drying', toC: dryEndC },
+    {
+      label: 'Maillard',
+      fromC: dryEndC,
+      ...(firstCrackC === undefined ? {} : { toC: firstCrackC }),
+    },
+    ...(firstCrackC === undefined ? [] : [{ label: 'Development', fromC: firstCrackC }]),
+  ];
+}
 
 const MARKER_LABELS: Partial<Record<RoastEvent['kind'], string>> = {
   charge: 'Charge',

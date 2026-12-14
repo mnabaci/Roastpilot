@@ -35,6 +35,32 @@ describe('toDraft and fromDraft', () => {
     expect(step?.next).toMatchObject({ c: 155 });
   });
 
+  it('reads a curve profile’s dry end and first crack off its curve, and its drop', () => {
+    expect(toDraft(CURVE, 'c')).toMatchObject({
+      dryEndTime: '5:05',
+      dryEndC: '150',
+      firstCrackTime: '8:30',
+      firstCrackC: '183.3',
+      dropC: '197',
+    });
+  });
+
+  it('gives a step profile’s drop as 3 °C under its cap, and no times', () => {
+    expect(steps()).toMatchObject({
+      dryEndTime: '',
+      firstCrackTime: '',
+      firstCrackC: '',
+      dropC: '197',
+    });
+  });
+
+  it('sets the cap 3 °C above a new drop, and keeps a cap set apart while the drop stays', () => {
+    const result = fromDraft({ ...steps(), dropC: '202' }, STEPS);
+    expect(result.ok && result.value.capC).toBe(205);
+    const apart = { ...STEPS, capC: 204 };
+    expect(fromDraft(toDraft(apart, 'c'), apart)).toEqual({ ok: true, value: apart });
+  });
+
   it('charge temp is also where the curve starts', () => {
     const result = fromDraft({ ...steps(), chargeC: '170' }, STEPS);
     if (!result.ok) throw new Error('expected a profile');
@@ -62,11 +88,12 @@ describe('in °F', () => {
   });
 
   it('reads a typed °F back to °C, and shows it as typed again', () => {
-    const typed = { ...inF(), capC: '428', chargeC: '400' };
+    // Drop 419 °F is 215 °C, so the cap is 218 °C.
+    const typed = { ...inF(), dropC: '419', chargeC: '400' };
     const result = fromDraft(typed, STEPS);
     if (!result.ok) throw new Error('expected a profile');
-    expect(result.value).toMatchObject({ capC: 220, chargeC: 204.4 });
-    expect(toDraft(result.value, 'f')).toMatchObject({ capC: '428', chargeC: '400' });
+    expect(result.value).toMatchObject({ capC: 218, chargeC: 204.4 });
+    expect(toDraft(result.value, 'f')).toMatchObject({ dropC: '419', chargeC: '400' });
   });
 
   it('keeps every untouched value exact when one cell changes', () => {
@@ -82,7 +109,7 @@ describe('in °F', () => {
   });
 
   it('says its limits in °F', () => {
-    expect(errorsOf({ ...inF(), capC: '460' })).toMatchObject({ capC: 'At most 455 °F' });
+    expect(errorsOf({ ...inF(), dropC: '460' })).toMatchObject({ dropC: 'At most 450 °F' });
   });
 });
 
@@ -136,7 +163,7 @@ describe('the soak', () => {
 
 describe('what the draft refuses', () => {
   it('names the cell with a half-typed number or time', () => {
-    expect(errorsOf({ ...steps(), capC: '2x' })).toMatchObject({ capC: 'Enter a number' });
+    expect(errorsOf({ ...steps(), dropC: '2x' })).toMatchObject({ dropC: 'Enter a number' });
     expect(errorsOf({ ...steps(), devTime: '90' })).toMatchObject({
       devTime: 'Enter a time like 1:30',
     });
@@ -153,12 +180,28 @@ describe('what the draft refuses', () => {
   });
 
   it('points a limit from the format at its cell', () => {
-    expect(errorsOf({ ...steps(), capC: '300' })).toHaveProperty('capC');
+    expect(errorsOf({ ...steps(), dropC: '300' })).toHaveProperty('dropC');
     expect(errorsOf({ ...steps(), devTime: '0:10' })).toHaveProperty('devTime');
     expect(errorsOf(withStep(steps(), 0, { heat: '120' }))).toHaveProperty('steps.0.heat');
     expect(errorsOf(withStep(steps(), 0, { fan: '120' }))).toHaveProperty('steps.0.fan');
     expect(errorsOf({ ...steps(), soakFan: '120' })).toHaveProperty('soakFan');
     expect(errorsOf(withStep(steps(), 0, { endC: '210' }))).toHaveProperty('steps.0.endC');
+  });
+
+  it('says a target out of order on its cell', () => {
+    expect(errorsOf({ ...toDraft(CURVE, 'c'), firstCrackTime: '4:00' }, CURVE)).toEqual({
+      firstCrackTime: 'After dry end (5:05)',
+    });
+  });
+
+  it('says the roaster’s limit on the drop', () => {
+    const skywalker = { maxDropC: 212, roasterName: 'Skywalker' };
+    const result = fromDraft({ ...steps(), dropC: '215' }, STEPS, skywalker);
+    expect(result).toEqual({ ok: false, error: { dropC: 'At most 212 °C on Skywalker' } });
+  });
+
+  it('says nothing about first crack on a step profile, whose first crack is its steps’', () => {
+    expect(Object.keys(errorsOf({ ...steps(), dryEndC: '195' }))).not.toContain('firstCrackC');
   });
 
   it('refuses an upside-down RoR range', () => {
@@ -174,6 +217,15 @@ describe('what the draft refuses', () => {
 });
 
 describe('adding and removing', () => {
+  it('adds a point before drop, halfway from the one before', () => {
+    expect(addPoint(toDraft(CURVE, 'c')).points).toEqual([
+      { time: '1:04', c: '92' },
+      { time: '5:05', c: '150' },
+      { time: '7:33', c: '174' },
+      { time: '10:00', c: '197' },
+    ]);
+  });
+
   it('adds a step before the last, halfway up', () => {
     const added = addStep(steps());
     expect(added.steps.map((s) => s.name)).toEqual(['Heat on', 'New step', 'Development']);

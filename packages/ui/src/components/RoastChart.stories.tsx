@@ -147,6 +147,13 @@ export const TimeSpan: Story = {
   },
 };
 export const TimeSpanLight: Story = { ...TimeSpan, globals: { theme: 'Light' } };
+
+/** The Profiles preview's BT cap: a faint dashed line named with its value at its right end. */
+const cap: ChartAid = { kind: 'level-line', id: 'cap', label: 'Cap', c: 212 };
+export const LevelLine: Story = {
+  args: { ...roasting, layers: [phaseBands, temperature, ror, cap] },
+};
+export const LevelLineLight: Story = { ...LevelLine, globals: { theme: 'Light' } };
 /** The same roast in °F: data still given in °C, axes, legend and hover in °F (100 °F steps). */
 export const Fahrenheit: Story = {
   args: {

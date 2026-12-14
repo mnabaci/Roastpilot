@@ -609,6 +609,35 @@ describe('RoastChart', () => {
       ]);
     });
 
+    it('grows the temperature axis for a level line above everything else', () => {
+      const cap: ChartAid = { kind: 'level-line', id: 'cap', label: 'Cap', c: 260 };
+      draw(<RoastChart title="Preview" layers={[roasting, cap]} temperatureFloorC={75} />);
+      expect(created[0]?.opts.scales.temperature?.range({}, 92, 224, 'temperature')).toEqual([
+        75, 300,
+      ]);
+    });
+
+    it('draws a level line faint and dashed across the plot, named with its value at its right end', () => {
+      const cap: ChartAid = { kind: 'level-line', id: 'cap', label: 'Cap', c: 200 };
+      draw(<RoastChart title="Preview" layers={[roasting, cap]} />);
+      const calls = runHooks(created[0], 'draw');
+      expect(calls.filter((c) => c.name === 'setLineDash').map((c) => c.args)).toContainEqual([
+        [4, 4],
+      ]);
+      const path = calls
+        .filter((c) => c.name === 'moveTo' || c.name === 'lineTo')
+        .map((c) => [c.name, ...c.args]);
+      expect(path).toEqual(
+        expect.arrayContaining([
+          ['moveTo', 0, 100],
+          ['lineTo', 1000, 100],
+        ]),
+      );
+      const label = calls.find((c) => c.name === 'fillText' && c.args[0] === 'Cap 200 °C');
+      expect(label?.args).toEqual(['Cap 200 °C', 992, 96]);
+      expect(label?.alpha).toBe(1);
+    });
+
     it('fits the data again without a window', () => {
       draw(<RoastChart title="Roast curve" layers={[roasting]} />);
       expect(created[0]?.opts.scales.x.range({}, -900, 420, 'x')).toEqual([-900, 420]);

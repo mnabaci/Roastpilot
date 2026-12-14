@@ -44,6 +44,14 @@ export { lastRoastEndMs, pickPreheatHold, type PreheatHold } from './auto/prehea
 export { STALL } from './auto/stall-guard';
 export { plannedCurve } from './auto/steps-curve';
 export { timeAtC } from './profiles/curve-time';
+export { checkTargets, maxDropC } from './profiles/check-targets';
+export {
+  profileTargets,
+  sameTargets,
+  turningPoint,
+  type ProfileTargets,
+} from './profiles/profile-targets';
+export { withTargets } from './profiles/with-targets';
 export {
   builderBase,
   milestonesFrom,

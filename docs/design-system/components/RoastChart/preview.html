@@ -85,8 +85,26 @@
         <text x="42" y="104">200</text>
         <text x="42" y="184">150</text>
       </g>
-      <line x1="50" y1="81" x2="960" y2="81" stroke="var(--critical-text)" stroke-dasharray="2 6" />
-      <text x="58" y="75" fill="var(--critical-text)" font-size="12">Drop 212 °C</text>
+      <!-- Level line (an available aid): a temperature to stay under, faint and dashed, named at its right end. -->
+      <line
+        x1="50"
+        y1="81"
+        x2="960"
+        y2="81"
+        stroke="var(--ink-muted)"
+        stroke-opacity="0.55"
+        stroke-dasharray="4 4"
+      />
+      <text
+        x="952"
+        y="77"
+        text-anchor="end"
+        fill="var(--ink-muted)"
+        font-size="13"
+        font-weight="500"
+      >
+        Cap 212 °C
+      </text>
       <polyline
         points="50,180 126,204 353,164 581,116 695,103 808,81 960,64"
         fill="none"

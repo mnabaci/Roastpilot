@@ -15,9 +15,56 @@ describe('profilePreview', () => {
       { t: 489, v: 40 },
     ]);
     expect(layer(preview, 'fan')?.points.map((p) => p.v)).toEqual([30, 30, 80, 80]);
-    expect(preview.markers.map((m) => [m.id, m.t])).toEqual([
-      ['dry-end', 305],
-      ['drop', 489],
+  });
+
+  it("marks a step profile's targets: first crack where its last step ends", () => {
+    const preview = profilePreview(STEPS);
+    expect(preview.markers.map((m) => [m.label, m.t])).toEqual([
+      ['Charge', 0],
+      ['TP', 64],
+      ['Dry end', 305],
+      ['First crack', 399],
+      ['Drop', 489],
+    ]);
+    // No phase bands: in a chart this small the markers already show the phases.
+    expect(preview.aids).toEqual([]);
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 200 },
+      { t: 489, v: 200 },
+    ]);
+  });
+
+  it("marks a curve profile's targets, and the cap as a line named in the legend", () => {
+    const preview = profilePreview(CURVE);
+    expect(preview.markers.map((m) => [m.label, m.t])).toEqual([
+      ['Charge', 0],
+      ['TP', 64],
+      ['Dry end', 305],
+      ['First crack', 510],
+      ['Drop', 600],
+    ]);
+    expect(preview.aids).toEqual([]);
+    expect(layer(preview, 'cap')).toMatchObject({
+      label: 'Cap',
+      axis: 'temperature',
+      dash: [2, 4],
+    });
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 200 },
+      { t: 600, v: 200 },
+    ]);
+  });
+
+  it('redraws the drop and the cap with the targets', () => {
+    const preview = profilePreview({
+      ...CURVE,
+      capC: 205,
+      curve: [...CURVE.curve.slice(0, -1), { tS: 570, c: 202 }],
+    });
+    expect(preview.markers.find((m) => m.id === 'drop')?.t).toBe(570);
+    expect(layer(preview, 'cap')?.points).toEqual([
+      { t: 0, v: 205 },
+      { t: 570, v: 205 },
     ]);
   });
 

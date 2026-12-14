@@ -1,10 +1,18 @@
+import { maxDropC } from '@roastpilot/core';
 import type { AutoProfile, ProfileEntry } from '@roastpilot/shared';
 import { useMemo } from 'react';
 import { useDeps } from '../../app/app-context';
 import { useTemperatureUnit } from '../../features/use-temperature-unit';
-import { useAuto } from '../../stores/use-stores';
+import { activeRoaster } from '../../stores/roasters-store';
+import { useAuto, useRoasters } from '../../stores/use-stores';
 import { draftInUnit } from './draft-units';
-import { fromDraft, toDraft, type DraftErrors, type ProfileDraft } from './profile-draft';
+import {
+  fromDraft,
+  toDraft,
+  type DraftErrors,
+  type DropLimit,
+  type ProfileDraft,
+} from './profile-draft';
 
 export interface ProfileDraftState {
   draft: ProfileDraft;
@@ -13,11 +21,15 @@ export interface ProfileDraftState {
   errors: DraftErrors;
   /** The profile the draft makes; undefined while it has problems. */
   valid: AutoProfile | undefined;
+  /** The hottest drop the active roaster allows, for the Drop cell and the targets' checks. */
+  limit: DropLimit;
   change: (next: ProfileDraft) => void;
   discard: () => void;
 }
 
-const sameDraft = (a: ProfileDraft, b: ProfileDraft) => JSON.stringify(a) === JSON.stringify(b);
+/** Two drafts that say the same; which exact °C values each can read back doesn't count. */
+const sameDraft = (a: ProfileDraft, b: ProfileDraft) =>
+  JSON.stringify({ ...a, exact: null }) === JSON.stringify({ ...b, exact: null });
 
 /** A profile's draft, kept in the store so it survives moving between screens and profiles. */
 export function useProfileDraft({ profile }: ProfileEntry): ProfileDraftState {
@@ -31,7 +43,14 @@ export function useProfileDraft({ profile }: ProfileEntry): ProfileDraftState {
   );
   const saved = useMemo(() => toDraft(profile, unit), [profile, unit]);
   const draft = kept ?? saved;
-  const checked = useMemo(() => fromDraft(draft, profile), [draft, profile]);
+  const roaster = activeRoaster(useRoasters((s) => s.roasters));
+  const maxTempC = roaster?.maxTempC;
+  const roasterName = roaster?.name;
+  const limit = useMemo(
+    () => ({ maxDropC: maxDropC(maxTempC), roasterName }),
+    [maxTempC, roasterName],
+  );
+  const checked = useMemo(() => fromDraft(draft, profile, limit), [draft, profile, limit]);
   const forget = () => {
     stores.auto.setState((s) => {
       const entries = Object.entries(s.drafts).filter(([id]) => id !== profile.id);
@@ -43,6 +62,7 @@ export function useProfileDraft({ profile }: ProfileEntry): ProfileDraftState {
     edited: !sameDraft(draft, saved),
     errors: checked.ok ? {} : checked.error,
     valid: checked.ok ? checked.value : undefined,
+    limit,
     change: (next) => {
       // An edit undone by hand is no edit: the list's Edited badge reads the kept drafts.
       if (sameDraft(next, saved)) {

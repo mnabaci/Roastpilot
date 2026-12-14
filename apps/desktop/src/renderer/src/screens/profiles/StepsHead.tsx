@@ -1,9 +1,11 @@
 import { rorSymbol, tempSymbol, type TemperatureUnit } from '@roastpilot/shared';
 import { cn } from '@roastpilot/ui';
 
-// Headers stay on one line at 960 px: RoR's unit sits once over its min and max (a group).
+// Headers stay on one line at 960 px: RoR's unit sits once over its min and max (a group). Each
+// starts where its column's text does, read or in a field (the cell's, the field's padding and
+// border), so a heading sits over its values in both modes.
 const HEAD =
-  'px-0.5 pb-1 text-left align-bottom text-label font-normal whitespace-nowrap text-ink-muted xl:px-1';
+  'pr-0.5 pb-1 pl-3 text-left align-bottom text-label font-normal whitespace-nowrap text-ink-muted xl:pr-1 xl:pl-3.5';
 
 /** The steps table's headers; a step profile adds Time and RoR min and max under one header. */
 export function StepsHead({

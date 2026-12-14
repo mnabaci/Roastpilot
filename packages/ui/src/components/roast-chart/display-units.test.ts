@@ -61,6 +61,12 @@ describe('layersInUnit', () => {
     expect(bands).toMatchObject({ bands: [{ toC: 302 }, { fromC: 302 }] });
     expect(now).toEqual({ kind: 'now-line', id: 'now', t: 42 });
   });
+
+  it('converts a level line’s temperature', () => {
+    expect(layersInUnit([{ kind: 'level-line', id: 'cap', label: 'Cap', c: 200 }], 'f')).toEqual([
+      { kind: 'level-line', id: 'cap', label: 'Cap', c: 392 },
+    ]);
+  });
 });
 
 describe('dragInUnit', () => {

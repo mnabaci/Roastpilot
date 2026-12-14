@@ -1,6 +1,6 @@
-import { plannedCurve, smoothCurve, timeAtC } from '@roastpilot/core';
+import { plannedCurve, profileTargets, smoothCurve, timeAtC, turningPoint } from '@roastpilot/core';
 import type { AutoProfile, CurvePoint, ProfilePhase } from '@roastpilot/shared';
-import type { LineLayer, ChartMarker, ChartPoint } from '@roastpilot/ui';
+import type { ChartAid, ChartMarker, ChartPoint, LineLayer } from '@roastpilot/ui';
 import { PLAN_STEP_S } from '../roast/roast-chart-data';
 
 /** The moment each phase is planned to end. */
@@ -13,12 +13,23 @@ function phaseEnd(phase: ProfilePhase, startS: number, curve: readonly CurvePoin
 
 const heatPct = (phase: ProfilePhase) => phase.heat.pct;
 
+/** A target's line on the preview, named as the Roast screen names it. */
+const marker = (id: string, label: string, t: number): ChartMarker => ({
+  id,
+  label,
+  t,
+  tone: 'ink',
+});
+
 /**
- * The Profiles screen's chart: the planned curve dashed, heater and fan as planned steps, and the
- * dry end and planned drop (docs/spec/ui.md, Profiles screen).
+ * The Profiles screen's chart (docs/spec/ui.md, Profiles screen): the planned curve dashed, heater
+ * and fan as planned steps; every target as the Roast screen marks it (charge, the turning point,
+ * dry end, first crack, drop), and the BT cap as a thin dashed line named in the legend. No phase
+ * bands: in a chart this small the five markers already show the phases.
  */
 export function profilePreview(profile: AutoProfile): {
   layers: LineLayer[];
+  aids: ChartAid[];
   markers: ChartMarker[];
 } {
   // Drawn and timed along the same smooth curve Auto follows.
@@ -39,7 +50,7 @@ export function profilePreview(profile: AutoProfile): {
   }
   const output = (id: string, label: string, tone: 'heat' | 'air', points: ChartPoint[]) =>
     ({ id, label, axis: 'output', tone, width: 2, step: true, points }) as const;
-  const dryEndS = timeAtC(curve, profile.dryEndC);
+  const { dryEnd, firstCrack } = profileTargets(profile);
   return {
     layers: [
       {
@@ -51,14 +62,29 @@ export function profilePreview(profile: AutoProfile): {
         dash: [6, 6],
         points: curve.map((p) => ({ t: p.tS, v: p.c })),
       },
+      // Named in the legend, its value on hover: never a label over the Drop marker.
+      {
+        id: 'cap',
+        label: 'Cap',
+        axis: 'temperature',
+        tone: 'neutral',
+        width: 1,
+        dash: [2, 4],
+        points: [
+          { t: 0, v: profile.capC },
+          { t: dropS, v: profile.capC },
+        ],
+      },
       output('heater', 'Heater', 'heat', heater),
       output('fan', 'Fan', 'air', fan),
     ],
+    aids: [],
     markers: [
-      ...(dryEndS === undefined
-        ? []
-        : [{ id: 'dry-end', label: 'Dry end', t: dryEndS, tone: 'ink' as const }]),
-      { id: 'drop', label: 'Drop', t: dropS, tone: 'ink' },
+      marker('charge', 'Charge', 0),
+      marker('turning-point', 'TP', turningPoint(profile).tS),
+      marker('dry-end', 'Dry end', dryEnd.tS),
+      marker('first-crack', 'First crack', firstCrack.tS),
+      marker('drop', 'Drop', dropS),
     ],
   };
 }
