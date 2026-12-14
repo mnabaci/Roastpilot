@@ -10,14 +10,14 @@ describe('coolingOutputs', () => {
     expect(run(true, true)).toEqual({ heater: 0, fan: 100, cooling: 100, drum: 1, filter: 1 });
   });
 
-  it('drum only: fan and drum; the bean cooler only when it helps cool the drum', () => {
-    expect(run(false, true)).toEqual({ heater: 0, fan: 100, cooling: 0, drum: 1, filter: 0 });
+  it('drum only: fan, drum and filter; the bean cooler only when it helps cool the drum', () => {
+    expect(run(false, true)).toEqual({ heater: 0, fan: 100, cooling: 0, drum: 1, filter: 1 });
     expect(run(false, true, true)).toEqual({
       heater: 0,
       fan: 100,
       cooling: 100,
       drum: 1,
-      filter: 0,
+      filter: 1,
     });
   });
 

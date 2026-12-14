@@ -29,6 +29,8 @@ a roast: minor for a new roasting capability, patch for everything else
   raise RoR after first crack.
 - **The heater shows at 100 % again:** under the roast curve, the drum's grey line at 100 % hid the
   heater's when both were full; the drum is now drawn behind.
+- **The filter fan keeps running while the drum cools:** it used to stop when bean cooling ended,
+  though the hot drum still smokes; it now stops when drum cooling does.
 
 ## [0.4.1] - 2026-12-14
 

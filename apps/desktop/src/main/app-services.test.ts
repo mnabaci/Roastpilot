@@ -217,7 +217,7 @@ describe('createAppServices', () => {
     expect(services.roast.state.roasterCoolingSinceMs).toBeNull();
   });
 
-  it('on a Skywalker the bean cooler stays on while the drum cools after the beans', async () => {
+  it('on a Skywalker the bean cooler and filter fan stay on while the drum cools after the beans', async () => {
     const { clock, services, sim } = setup(undefined, { coolingTimeMin: 2 });
     await services.settings.get();
     await services.session.connect(sim, { kind: 'simulator' });
@@ -232,7 +232,7 @@ describe('createAppServices', () => {
       fan: 100,
       cooling: 100,
       drum: 60,
-      filter: 0,
+      filter: 1,
     });
   });
 
