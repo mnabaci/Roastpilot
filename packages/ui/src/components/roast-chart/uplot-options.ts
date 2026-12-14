@@ -9,6 +9,7 @@ import {
   drawNowLines,
   drawPhaseBands,
   drawTimeSpans,
+  drawLevelLines,
   drawProjections,
 } from './draw-aids';
 import { attachDrag, drawDragHandles, type ChartDrag, type TimeRange } from './drag-handles';
@@ -147,6 +148,7 @@ export function buildChartOptions({
           drawBandLabels(u, aids(), { labels, lines: markerLineBoxes(u, shown) }, colors);
           drawMarkers(u, shown, colors, { labels: true, keepClear });
           drawProjections(u, aids(), colors);
+          drawLevelLines(u, aids(), colors, unit);
           drawNowLines(u, aids(), colors, labels);
           if (layer) drawLatestDot(u, latestDotLayer + 1, layer, colors);
           drawDragHandles(u, dragging?.drag(), colors);

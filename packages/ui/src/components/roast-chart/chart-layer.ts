@@ -84,8 +84,20 @@ export interface TimeSpanLayer {
   toS: number;
 }
 
+/**
+ * A temperature to stay under, as a faint dashed line across the plot named with its value at its
+ * right end ("Cap 200 °C"): the BT cap on the Profiles preview.
+ */
+export interface LevelLineLayer {
+  kind: 'level-line';
+  id: string;
+  label: string;
+  c: number;
+}
+
 /** What the chart draws over or behind the lines: no legend entry, no hover value. */
-export type ChartAid = NowLineLayer | ProjectionLayer | PhaseBandsLayer | TimeSpanLayer;
+export type ChartAid =
+  NowLineLayer | ProjectionLayer | PhaseBandsLayer | TimeSpanLayer | LevelLineLayer;
 
 /** Everything RoastChart draws from its `layers`: lines and aids (docs/spec/extensibility.md). */
 export type ChartLayer = LineLayer | ChartAid;

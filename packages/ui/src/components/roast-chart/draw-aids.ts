@@ -1,8 +1,10 @@
+import { tempSymbol, type TemperatureUnit } from '@roastpilot/shared';
 import type uPlot from 'uplot';
 import type { ChartColors } from './chart-colors';
 import { placeBandNames, type Box, type CanvasLine } from './band-labels';
 import type {
   ChartAid,
+  LevelLineLayer,
   NowLineLayer,
   PhaseBand,
   PhaseBandsLayer,
@@ -30,6 +32,8 @@ const timeSpans = (aids: readonly ChartAid[]): TimeSpanLayer[] =>
   aids.filter((aid): aid is TimeSpanLayer => aid.kind === 'time-span');
 const bandLayers = (aids: readonly ChartAid[]): PhaseBandsLayer[] =>
   aids.filter((aid): aid is PhaseBandsLayer => aid.kind === 'phase-bands');
+const levelLines = (aids: readonly ChartAid[]): LevelLineLayer[] =>
+  aids.filter((aid): aid is LevelLineLayer => aid.kind === 'level-line');
 
 interface BandBox {
   band: PhaseBand;
@@ -149,11 +153,14 @@ export function drawBandLabels(
   ctx.restore();
 }
 
-/** The hottest point an aid draws on the temperature axis (the projection), in the unit shown. */
+/** The hottest point an aid draws on the temperature axis (a projection, a level line), in the unit shown. */
 export function aidsTop(aids: readonly ChartAid[]): number | undefined {
-  const values = projections(aids)
-    .filter((layer) => layer.axis === 'temperature')
-    .flatMap((layer) => layer.points.flatMap((p) => (p.v === null ? [] : [p.v])));
+  const values = [
+    ...projections(aids)
+      .filter((layer) => layer.axis === 'temperature')
+      .flatMap((layer) => layer.points.flatMap((p) => (p.v === null ? [] : [p.v]))),
+    ...levelLines(aids).map((line) => line.c),
+  ];
   return values.length === 0 ? undefined : Math.max(...values);
 }
 
@@ -265,6 +272,53 @@ export function drawTimeSpans(u: uPlot, aids: readonly ChartAid[], colors: Chart
       ctx.lineTo(edge, bbox.top + bbox.height);
     }
     ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A level line's dashes, and how far its name keeps from the plot's right edge and above the line. */
+const LEVEL_DASH_PX = [4, 4];
+const LEVEL_LABEL_INSET_PX = 8;
+const LEVEL_LABEL_GAP_PX = 4;
+
+/**
+ * Level lines: 1px `ink-muted`, faint, dashed 4 4, across the plot; each named with its value in
+ * the unit shown ("Cap 200 °C"), `label` type at full strength, right-aligned at the plot's right
+ * edge just above the line. A line off the temperature axis is left out.
+ */
+export function drawLevelLines(
+  u: uPlot,
+  aids: readonly ChartAid[],
+  colors: ChartColors,
+  unit: TemperatureUnit,
+): void {
+  const lines = levelLines(aids);
+  if (lines.length === 0) return;
+  const { ctx, bbox } = u;
+  const ratio = plotPixelRatio(u);
+  const right = bbox.left + bbox.width;
+  ctx.save();
+  ctx.lineWidth = ratio;
+  ctx.strokeStyle = colors.axis;
+  ctx.fillStyle = colors.axis;
+  ctx.font = `500 ${String(13 * ratio)}px ${colors.font}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'bottom';
+  for (const line of lines) {
+    const y = u.valToPos(line.c, 'temperature', true);
+    if (y < bbox.top || y > bbox.top + bbox.height) continue;
+    ctx.globalAlpha = FAINT_ALPHA;
+    ctx.setLineDash(LEVEL_DASH_PX.map((px) => px * ratio));
+    ctx.beginPath();
+    ctx.moveTo(bbox.left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillText(
+      `${line.label} ${String(Math.round(line.c))} ${tempSymbol(unit)}`,
+      right - LEVEL_LABEL_INSET_PX * ratio,
+      y - LEVEL_LABEL_GAP_PX * ratio,
+    );
   }
   ctx.restore();
 }

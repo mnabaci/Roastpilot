@@ -32,6 +32,8 @@ const layerIn = (layer: ChartLayer, unit: TemperatureUnit): ChartLayer => {
           ...(band.toC === undefined ? {} : { toC: toUnit(band.toC, unit) }),
         })),
       };
+    case 'level-line':
+      return { ...layer, c: toUnit(layer.c, unit) };
     default:
       return { ...layer, points: pointsIn(layer.axis, layer.points, unit) };
   }
