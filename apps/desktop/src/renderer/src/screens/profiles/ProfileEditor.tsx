@@ -14,14 +14,14 @@ import { StepsTable } from './StepsTable';
 import { TopValues } from './TopValues';
 import { useProfileDraft } from './use-profile-draft';
 
-/** "180 °C charge · 150 °C dry end · 1:45 development · 200 °C cap · 150 g". */
+/** "180 °C charge · 150 °C dry end · 1:45 development · 197 °C drop · 150 g". */
 function targetsSummary(draft: ProfileDraft): string {
   const t = ` ${tempSymbol(draft.unit)}`;
   return [
     draft.chargeC.trim() && `${draft.chargeC.trim()}${t} charge`,
     draft.dryEndC.trim() && `${draft.dryEndC.trim()}${t} dry end`,
     draft.devTime.trim() && `${draft.devTime.trim()} development`,
-    draft.capC.trim() && `${draft.capC.trim()}${t} cap`,
+    draft.dropC.trim() && `${draft.dropC.trim()}${t} drop`,
     draft.batchG.trim() && `${draft.batchG.trim()} g`,
   ]
     .filter(Boolean)
@@ -31,7 +31,16 @@ function targetsSummary(draft: ProfileDraft): string {
 const hasError = (errors: DraftErrors, keys: (key: string) => boolean): boolean =>
   Object.keys(errors).some(keys);
 
-const TARGET_KEYS = new Set(['chargeC', 'dryEndC', 'devTime', 'capC', 'batchG']);
+const TARGET_KEYS = new Set([
+  'chargeC',
+  'dryEndTime',
+  'dryEndC',
+  'firstCrackTime',
+  'firstCrackC',
+  'devTime',
+  'dropC',
+  'batchG',
+]);
 
 /**
  * One profile, as every record page (docs/spec/ui.md, Read and edit, Profiles screen): its header,

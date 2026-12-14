@@ -9,7 +9,7 @@ export function addStep(draft: ProfileDraft): ProfileDraft {
   const previous = before.at(-1);
   if (!last) return draft;
   const fromC = Number(previous?.endC ?? draft.dryEndC);
-  const toC = Number(last.endC || draft.capC);
+  const toC = Number(last.endC || draft.dropC);
   const step: StepDraft = {
     ...(previous ?? last),
     name: 'New step',

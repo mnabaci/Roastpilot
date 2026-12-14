@@ -30,7 +30,8 @@ export function draftInUnit(draft: ProfileDraft, unit: TemperatureUnit): Profile
     unit,
     chargeC: temp(draft.chargeC),
     dryEndC: temp(draft.dryEndC),
-    capC: temp(draft.capC),
+    firstCrackC: temp(draft.firstCrackC),
+    dropC: temp(draft.dropC),
     steps: draft.steps.map((step) => ({
       ...step,
       endC: temp(step.endC),

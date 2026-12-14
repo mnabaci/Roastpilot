@@ -1,8 +1,16 @@
-import { soakLengthS } from '@roastpilot/core';
+import {
+  checkTargets,
+  maxDropC,
+  profileTargets,
+  soakLengthS,
+  turningPoint,
+  type ProfileTargets,
+} from '@roastpilot/core';
 import {
   AutoProfileSchema,
   diffPlain,
   err,
+  MILESTONE_CAP_MARGIN_C,
   ok,
   sayInUnit,
   tempPlain,
@@ -47,9 +55,16 @@ export interface ProfileDraft {
   name: string;
   batchG: string;
   chargeC: string;
+  /** A curve profile's dry end and first crack, as times and temperatures; '' on a step profile. */
+  dryEndTime: string;
   dryEndC: string;
+  firstCrackTime: string;
+  firstCrackC: string;
   devTime: string;
-  capC: string;
+  /** The planned drop's temperature; the BT cap is 3 °C above it. */
+  dropC: string;
+  /** The targets the curve points were last shaped to (target-draft.ts). */
+  applied: ProfileTargets;
   /** The soak's length in seconds; null for none, the first step starting at charge. */
   soakS: number | null;
   /** Kept while the soak is off, so it comes back with the same fan. */
@@ -63,8 +78,20 @@ export interface ProfileDraft {
 export const stepName = (step: StepDraft, index: number): string =>
   step.name || `Step ${String(index + 1)}`;
 
-/** Which cell a message belongs to, e.g. `capC` or `steps.1.endC`. */
+/** Which cell a message belongs to, e.g. `dropC` or `steps.1.endC`. */
 export type DraftErrors = Readonly<Record<string, string>>;
+
+/** The hottest drop the profile may plan, and the roaster that sets it, for the Drop cell's line. */
+export interface DropLimit {
+  maxDropC: number;
+  roasterName: string | undefined;
+}
+
+/** Before main has listed the roasters: the profile limit alone. */
+const NO_ROASTER: DropLimit = { maxDropC: maxDropC(undefined), roasterName: undefined };
+
+/** The targets a step profile has cells for; its first crack and times are its steps'. */
+const STEP_TARGET_CELLS: ReadonlySet<string> = new Set(['chargeC', 'dryEndC', 'devTime', 'dropC']);
 
 export const isStepProfile = (profile: AutoProfile): boolean =>
   profile.phases.some((phase) => phase.heat.mode === 'target');
@@ -94,8 +121,11 @@ const DEFAULT_SOAK_FAN = '30';
 const soakOf = (profile: AutoProfile): ProfilePhase | undefined =>
   soakLengthS(profile) > 0 ? profile.phases[0] : undefined;
 
-/** Every °C value a profile holds: its temperatures, and its RoR ranges (rates). */
-function exactValues({ chargeC, dryEndC, capC, curve, phases }: AutoProfile): ExactValues {
+/** Every °C value a profile holds or reads as a target, and its RoR ranges (rates). */
+function exactValues(
+  { chargeC, dryEndC, capC, curve, phases }: AutoProfile,
+  targets: ProfileTargets,
+): ExactValues {
   const temps = [chargeC, dryEndC, capC, ...curve.map((p) => p.c)];
   const rates: number[] = [];
   for (const { heat, next } of phases) {
@@ -105,21 +135,28 @@ function exactValues({ chargeC, dryEndC, capC, curve, phases }: AutoProfile): Ex
     }
     if (next.on === 'bt') temps.push(next.c);
   }
+  temps.push(targets.dryEnd.c, targets.firstCrack.c, targets.dropC);
   return { temps, rates };
 }
 
 export function toDraft(profile: AutoProfile, unit: TemperatureUnit): ProfileDraft {
   const soak = soakOf(profile);
   const steps = soak ? profile.phases.slice(1) : profile.phases;
+  const targets = profileTargets(profile);
+  const curve = !isStepProfile(profile);
   return {
     unit,
-    exact: exactValues(profile),
+    exact: exactValues(profile, targets),
     name: profile.name,
     batchG: String(profile.batchG),
     chargeC: tempPlain(profile.chargeC, unit),
+    dryEndTime: curve ? formatClock(targets.dryEnd.tS) : '',
     dryEndC: tempPlain(profile.dryEndC, unit),
+    firstCrackTime: curve ? formatClock(targets.firstCrack.tS) : '',
+    firstCrackC: curve ? tempPlain(targets.firstCrack.c, unit) : '',
     devTime: formatClock(profile.devTimeS),
-    capC: tempPlain(profile.capC, unit),
+    dropC: tempPlain(targets.dropC, unit),
+    applied: targets,
     soakS: soak ? soakLengthS(profile) : null,
     soakFan: soak ? String(soak.fanPct) : DEFAULT_SOAK_FAN,
     steps: steps.map((phase) => toStep(phase, unit)),
@@ -173,6 +210,8 @@ function cellOf(path: readonly PropertyKey[], soaks: boolean): string {
     return `points.${String(index - 1)}.${part === 'tS' ? 'time' : 'c'}`;
   }
   if (head === 'devTimeS') return 'devTime';
+  // The cap follows the drop, so the drop's cell says what is wrong with it.
+  if (head === 'capC') return 'dropC';
   return typeof head === 'string' ? head : 'name';
 }
 
@@ -189,16 +228,60 @@ function soakPhase(draft: ProfileDraft, base: AutoProfile, read: Reader): Profil
 }
 
 /**
+ * The targets a draft's cells say, to check: a curve profile's as typed; a step profile's read off
+ * its steps, with the drop as typed.
+ */
+function draftTargets(
+  draft: ProfileDraft,
+  candidate: AutoProfile,
+  read: UnitReader,
+  dropC: number,
+): ProfileTargets {
+  if (isStepProfile(candidate)) return { ...profileTargets(candidate), dropC };
+  return {
+    chargeC: candidate.chargeC,
+    dryEnd: { tS: read.clock('dryEndTime', draft.dryEndTime), c: candidate.dryEndC },
+    firstCrack: {
+      tS: read.clock('firstCrackTime', draft.firstCrackTime),
+      c: read.temp('firstCrackC', draft.firstCrackC),
+    },
+    devTimeS: candidate.devTimeS,
+    dropC,
+  };
+}
+
+/** The targets' problems by cell, in the draft's unit; a step profile only has some of the cells. */
+function targetErrors(
+  targets: ProfileTargets,
+  candidate: AutoProfile,
+  limit: DropLimit,
+  unit: TemperatureUnit,
+): Record<string, string> {
+  const steps = isStepProfile(candidate);
+  const errors: Record<string, string> = {};
+  for (const { field, message } of checkTargets(targets, {
+    turningPoint: turningPoint(candidate),
+    ...limit,
+  })) {
+    if (!steps || STEP_TARGET_CELLS.has(field)) errors[field] ??= sayInUnit(message, unit);
+  }
+  return errors;
+}
+
+/**
  * The profile a draft makes, or a message per cell in the draft's unit. `base` keeps what the
- * draft doesn't hold.
+ * draft doesn't hold; `limit` is the hottest drop the active roaster allows. The cap is drop + 3 °C,
+ * or the saved cap while the drop is the saved one.
  */
 export function fromDraft(
   draft: ProfileDraft,
   base: AutoProfile,
+  limit: DropLimit = NO_ROASTER,
 ): Result<AutoProfile, DraftErrors> {
   const read = unitReader(draft.unit, draft.exact);
   const steps = isStepProfile(base);
   const chargeC = read.temp('chargeC', draft.chargeC);
+  const dropC = read.temp('dropC', draft.dropC);
   const soak = soakPhase(draft, base, read);
   const phases = draft.steps.map((step, i) =>
     toPhase(step, i, i === draft.steps.length - 1, steps, read),
@@ -211,18 +294,21 @@ export function fromDraft(
     tS: read.clock(`points.${String(i)}.time`, point.time),
     c: read.temp(`points.${String(i)}.c`, point.c),
   }));
-  const candidate = {
+  const candidate: AutoProfile = {
     ...base,
     name: read.text('name', draft.name),
     batchG: read.number('batchG', draft.batchG),
     chargeC,
     dryEndC: read.temp('dryEndC', draft.dryEndC),
     devTimeS: read.clock('devTime', draft.devTime),
-    capC: read.temp('capC', draft.capC),
+    capC: dropC === profileTargets(base).dropC ? base.capC : dropC + MILESTONE_CAP_MARGIN_C,
     curve: [{ tS: 0, c: chargeC }, ...points],
     phases: soak ? [soak, ...phases] : phases,
   };
+  const targets = draftTargets(draft, candidate, read, dropC);
   if (Object.keys(read.errors).length > 0) return err(read.errors);
+  const problems = targetErrors(targets, candidate, limit, draft.unit);
+  if (Object.keys(problems).length > 0) return err(problems);
   const parsed = AutoProfileSchema.safeParse(candidate);
   if (parsed.success) return ok(parsed.data);
   const errors: Record<string, string> = {};

@@ -113,7 +113,7 @@ describe('ProfilesScreen', () => {
 
     it('a save shows the saved values at once, without waiting for the push', async () => {
       const { stores } = open();
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       await waitFor(() => {
         expect(
@@ -164,17 +164,17 @@ describe('ProfilesScreen', () => {
     const api = fakeApi({ listProfiles: vi.fn(() => Promise.resolve(withMine)) });
     open(api);
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-    await edit('BT cap', '205');
+    await edit('Drop', '202');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(api.saveProfile).toHaveBeenCalledWith(expect.objectContaining({ capC: 205 }));
   });
 
   it('holds Save back and says why while a cell has a problem', async () => {
     const { api } = open();
-    await edit('BT cap', '300');
+    await edit('Drop', '297');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: 'BT cap' })).toBeInvalid();
-    expect(screen.getByText('At most 235 °C')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Drop' })).toBeInvalid();
+    expect(screen.getByText('At most 232 °C')).toBeInTheDocument();
     expect(api.saveProfile).not.toHaveBeenCalled();
   });
 
@@ -191,8 +191,8 @@ describe('ProfilesScreen', () => {
 
     it('shows °F and saves what you type in °C, which shows as typed again', async () => {
       const { api } = inF();
-      // BT cap 200 °C is 392 °F.
-      expect(screen.getByLabelText('BT cap')).toHaveTextContent('392 °F');
+      // Drop 197 °C is 387 °F.
+      expect(screen.getByLabelText('Drop')).toHaveTextContent('387 °F');
       expect(screen.getByRole('columnheader', { name: 'Ends °F' })).toBeInTheDocument();
       // A rate is a difference: its unit follows too.
       expect(screen.getByRole('columnheader', { name: 'RoR °F/min' })).toBeInTheDocument();
@@ -211,17 +211,17 @@ describe('ProfilesScreen', () => {
 
     it('says a limit in °F', async () => {
       inF();
-      await edit('BT cap', '460');
-      expect(screen.getByText('At most 455 °F')).toBeInTheDocument();
+      await edit('Drop', '460');
+      expect(screen.getByText('At most 450 °F')).toBeInTheDocument();
     });
 
     it('turns an unsaved °C edit into °F when the unit changes', async () => {
       const { stores } = open();
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       act(() => {
         stores.settings.setState((s) => ({ settings: { ...s.settings, temperatureUnit: 'f' } }));
       });
-      expect(screen.getByRole('textbox', { name: 'BT cap' })).toHaveValue('401');
+      expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('396');
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
   });
@@ -288,22 +288,22 @@ describe('ProfilesScreen', () => {
 
   it('opens to read; Edit makes it a form, and Cancel goes back to what is saved', async () => {
     open();
-    expect(screen.queryByRole('textbox', { name: 'BT cap' })).toBeNull();
-    expect(screen.getByLabelText('BT cap')).toHaveTextContent('200 °C');
-    await edit('BT cap', '205');
+    expect(screen.queryByRole('textbox', { name: 'Drop' })).toBeNull();
+    expect(screen.getByLabelText('Drop')).toHaveTextContent('197 °C');
+    await edit('Drop', '202');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByLabelText('BT cap')).toHaveTextContent('200 °C');
+    expect(screen.getByLabelText('Drop')).toHaveTextContent('197 °C');
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
   });
 
   it('keeps an unsaved edit while you look at another profile', async () => {
     open();
-    await edit('BT cap', '205');
+    await edit('Drop', '202');
     await userEvent.click(screen.getByRole('button', { name: 'Light · Steps' }));
-    expect(screen.getByLabelText('BT cap')).toHaveTextContent('200 °C');
+    expect(screen.getByLabelText('Drop')).toHaveTextContent('197 °C');
     // Back on it, it opens as the form, with the edit.
     await userEvent.click(screen.getByRole('button', { name: /Mine/ }));
-    expect(screen.getByRole('textbox', { name: 'BT cap' })).toHaveValue('205');
+    expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('202');
   });
 
   it('adds and removes steps', async () => {
@@ -571,10 +571,10 @@ describe('ProfilesScreen', () => {
       ),
     });
     open(api);
-    await edit('BT cap', '205');
+    await edit('Drop', '202');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
-    expect(screen.getByRole('textbox', { name: 'BT cap' })).toHaveValue('205');
+    expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('202');
   });
 
   it('Discard clears a refusal with the edit it was about', async () => {
@@ -584,7 +584,7 @@ describe('ProfilesScreen', () => {
       ),
     });
     open(api);
-    await edit('BT cap', '205');
+    await edit('Drop', '202');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -656,14 +656,14 @@ describe('ProfilesScreen', () => {
       await userEvent.click(screen.getByRole('button', { name: /^More for (?!Profiles$)/ }));
       expect(screen.queryByRole('menuitem', { name: /calibrat/ })).toBeNull();
       await userEvent.keyboard('{Escape}');
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-      expect(screen.getByRole('textbox', { name: 'BT cap' })).toHaveValue('205');
+      expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('202');
     });
 
     it('says why Save waits in a banner right under the title, gone at Drop with the edit kept', async () => {
       const { stores } = openRunning('custom-1');
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       const banner = lockBanner();
       expect(banner).toHaveTextContent('Auto is running this profile · edits save after Drop');
       // Under the title, before the rest of the editor.
@@ -675,7 +675,7 @@ describe('ProfilesScreen', () => {
       });
       expect(screen.queryByText(/Auto is running this profile/)).toBeNull();
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-      expect(screen.getByRole('textbox', { name: 'BT cap' })).toHaveValue('205');
+      expect(screen.getByRole('textbox', { name: 'Drop' })).toHaveValue('202');
     });
 
     it('holds Use for Auto, but other profiles can still be saved', async () => {
@@ -685,7 +685,7 @@ describe('ProfilesScreen', () => {
       expect(lockBanner()).toHaveTextContent(
         'Auto is running another profile · Use for Auto after Drop',
       );
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     });
   });
@@ -899,7 +899,7 @@ describe('ProfilesScreen', () => {
       });
       // An unsaved edit of one that goes, goes with it.
       await userEvent.click(list().getByRole('button', { name: 'Two' }));
-      await edit('BT cap', '205');
+      await edit('Drop', '202');
       await startSelect();
       await userEvent.click(box(/Two/));
       await userEvent.click(box('Three'));
