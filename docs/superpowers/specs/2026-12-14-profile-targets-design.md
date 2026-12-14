@@ -44,7 +44,13 @@ chart follow. Nothing to keep in sync by hand.
 | Drop        | temp          | 197 °C                  | the last point's temp, and `capC` (drop + 3 °C) |
 | Total       | shown only    | 11:03                   | first crack + development                       |
 
-Batch ("Tuned for") stays where it is.
+The card reads as the roast runs, one column per milestone: Charge, Dry end, First crack (curve
+profiles only), Development, Drop, then Tuned for (the batch). Read, each column shows the
+milestone's time large (`text-heading`) and its temperature under it, quieter: Charge "180 °C" and
+"Start"; Development "1:45" and "16 % of the roast"; Drop the Total "11:03" and "197 °C". In Edit the
+same columns hold the fields, times on the top row and temperatures below; times the card doesn't take
+(charge at 0:00, the Total) show as text at a field's height so the rows line up. Total is not a
+separate cell: it is Drop's time.
 
 Folded, the card reads "180 °C charge · dry end 5:05 at 150 °C · first crack 9:18 at 190 °C · 1:45
 development · drop at 197 °C · 11:03".
@@ -90,11 +96,11 @@ Shown as one line next to the field, as now; Save waits until there are none.
 
 Draws every target, each named once like the Roast screen's markers:
 
-- a dot at charge, and the turning point (TP) where the curve is lowest;
-- the phase bands as on the Roast screen: drying to dry end, Maillard to first crack, development to
-  drop;
-- dry end and first crack lines, the drop line;
-- the cap as a faint dashed horizontal line, "Cap 200 °C" at its right end.
+- the five markers Charge, TP (where the curve is lowest), Dry end, First crack and Drop;
+- no phase bands: in a chart this small the markers already show the phases;
+- the cap as a thin dashed line layer named "Cap" in the chart legend, its value on hover, never a
+  label over the Drop marker. (RoastChart's `level-line` aid, built for this, stays available but the
+  preview doesn't use it.)
 
 It redraws as you type, as it does for points today.
 
@@ -109,16 +115,20 @@ The dashed curve already comes from the steps. Linked instead of duplicated:
   the curve's last part follows. The dashed step curve now ends at the drop temperature (cap − 3 °C,
   197 °C on Light · Steps), not at the cap, on the Profiles preview and the Roast screen alike (one
   shared function).
-- The Targets card shows Charge, Dry end (temp), Development, Drop and Total (planned). Step times stay
-  in the steps table: there they are backups, not targets.
+- The Targets card shows Charge, Dry end (a temperature, "150 °C" over "With its step"), Development
+  and Drop (its temperature, with the planned Total). Step times stay in the steps table: there they
+  are backups, not targets.
 - The chart gets the same markers.
 
 ## Fine-tune curve
 
 The Curve points table moves into a CollapsibleCard "Fine-tune curve", closed by default (its open
-state kept like the other cards). Points that are targets (charge, dry end, first crack, drop) show in
-it locked, "Set in Targets", so there's one place to change each. Dragging a point on the preview
-works as today, within its neighbours.
+state kept like the other cards). Under a "Time" / "Temp" heading every row is one field's height.
+Charge (0:00) and the points that are targets (dry end, first crack, drop) show their values on a quiet
+`surface-hover` fill with their target's name where a point's remove button goes ("Charge", "Dry end",
+"First crack", "Drop"; title and screen-reader text "Set in Targets"), so there's one place to change
+each. Hand-set points are fields with a remove button. Dragging a hand-set point on the preview works
+as today, within its neighbours; target points move with the Targets card.
 
 ## Units
 

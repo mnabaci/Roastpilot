@@ -7,6 +7,17 @@ a roast: minor for a new roasting capability, patch for everything else
 
 ## [Unreleased]
 
+### Changed
+
+- **Profile targets lead the curve:** a profile's Targets card reads as the roast runs (charge,
+  dry end, first crack, development, drop), each milestone's time with its temperature under it,
+  and the curve follows as you type. Change development and drop moves; change first crack and the
+  points between it and dry end stretch to keep their place. The BT cap is drop + 3 °C, a dashed
+  line named in the preview's legend, and the preview marks charge, the turning point, dry end,
+  first crack and drop; a step profile's dashed curve now ends at its drop, not its cap. Dry end is
+  one value with the step that ends there. Curve points fold away into Fine-tune curve, where the
+  target points are locked and named.
+
 ## [0.4.0] - 2026-11-22
 
 ### Added
