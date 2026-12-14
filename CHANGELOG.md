@@ -17,6 +17,8 @@ a roast: minor for a new roasting capability, patch for everything else
 
 - **A clearer Auto line when RoR runs low:** it says 'adding heat' only while Auto is adding it, and
   'watching it' while RoR is still at or above its aim.
+- **Auto keeps the pace into first crack:** on a curve profile Auto aimed for the slower development
+  pace up to 45 s before first crack; it now keeps the pre-crack pace until you tap First crack.
 - **No pause mid-roast for the Keychain:** after an update macOS could ask for Keychain access in
   the middle of a roast, which paused the app long enough to trip the lost-connection safety stop.
   Roastpilot now asks when it opens, and AI helpers wait until the roast ends.

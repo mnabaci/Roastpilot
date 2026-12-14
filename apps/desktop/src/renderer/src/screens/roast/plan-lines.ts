@@ -1,4 +1,4 @@
-import { curveTargetC, followAimRor, STALL } from '@roastpilot/core';
+import { curveTargetC, followAimRor, plannedFirstCrackS, STALL } from '@roastpilot/core';
 import {
   diffPlain,
   diffToUnit,
@@ -53,7 +53,12 @@ export function rorAimLine(profile: AutoProfile, input: AimInput): string | unde
   const heat = profile.phases.find((p) => p.name === phaseName)?.heat;
   if (heat?.mode === 'follow') {
     if (elapsedS === undefined || btC === undefined || !curveFollow) return undefined;
-    const aim = followAimRor(profile.curve, curveFollow, { elapsedS, btC, firstCracked });
+    const aim = followAimRor(profile.curve, curveFollow, {
+      elapsedS,
+      btC,
+      firstCracked,
+      plannedFirstCrackS: plannedFirstCrackS(profile),
+    });
     return aim === undefined ? undefined : `Aim ${String(Math.round(diffToUnit(aim, unit)))}`;
   }
   if (heat?.mode !== 'target') return undefined;

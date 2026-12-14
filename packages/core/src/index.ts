@@ -38,7 +38,7 @@ export { autoSettingRule } from './coach/setting-rule';
 export { firstCrackSoonRule } from './coach/first-crack-soon-rule';
 export { dropSoonRule } from './coach/drop-soon-rule';
 export { curveTargetC, smoothCurve } from './auto/curve';
-export { followAimRor } from './auto/follow-control';
+export { followAimRor, plannedFirstCrackS } from './auto/follow-control';
 export { PREHEAT } from './auto/preheat-protocol';
 export { lastRoastEndMs, pickPreheatHold, type PreheatHold } from './auto/preheat-hold';
 export { STALL } from './auto/stall-guard';

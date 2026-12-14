@@ -84,6 +84,20 @@ describe('rorAimLine', () => {
     expect(rorAimLine(PROFILE, { ...onPlan, btC: 140 })).toBe('Aim 12');
   });
 
+  it('into first crack, keeps the pre-crack pace until your tap, as Auto does', () => {
+    // Planned first crack at 8:00 (drop 10:00 less 120 s); 7:15 on the plan, 45 s before it: the
+    // pre-crack slope 8.4, the whole plan 7.2.
+    const curveProfile = { ...PROFILE, devTimeS: 120 } as AutoProfile;
+    const near = {
+      ...aim('Follow'),
+      elapsedS: 435,
+      btC: 169.6,
+      curveFollow: CURVE_FOLLOW_DEFAULTS,
+    };
+    expect(rorAimLine(curveProfile, near)).toBe('Aim 8');
+    expect(rorAimLine(curveProfile, { ...near, firstCracked: true })).toBe('Aim 7');
+  });
+
   it('has no curve aim without the temperature or the tuning', () => {
     expect(rorAimLine(PROFILE, { ...aim('Follow'), elapsedS: 300, btC: 150 })).toBeUndefined();
     const noBt = { ...aim('Follow'), elapsedS: 300, curveFollow: CURVE_FOLLOW_DEFAULTS };
